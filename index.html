@@ -75,9 +75,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 @media(max-width:600px){.ctx{grid-template-columns:repeat(2,minmax(0,1fr))}.ctx .who{grid-column:1/-1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}}
 [hidden]{display:none!important}
 body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
-.io{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.io button{min-height:56px;border-radius:10px;border:2px solid #111;background:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.io{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}.io button{min-height:56px;border-radius:10px;border:2px solid #111;background:#fff;font-size:18px;font-weight:700;cursor:pointer}
 .io button[aria-pressed=true][data-t=in]{background:#1b6e3a;color:#fff;border-color:#1b6e3a}.io button[aria-pressed=true][data-t=out]{background:#c62828;color:#fff;border-color:#c62828}
-.tag.in{background:#1b6e3a;color:#fff}.tag.out{background:#c62828;color:#fff}
+.tag.in{background:#1b6e3a;color:#fff}.tag.shelf{background:#0b3d91;color:#fff}.io button[aria-pressed=true][data-t=shelf]{background:#0b3d91;color:#fff;border-color:#0b3d91}.tag.out{background:#c62828;color:#fff}
 </style>
 </head>
 <body>
@@ -94,7 +94,8 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 <section id="vCount">
   <div id="mvBox" hidden>
     <p class="meta" style="margin:0 0 8px">כאן רושמים סחורה שנכנסה למחסן או יצאה ממנו בזמן תקופת הספירה. <b>לא</b> לרשום כאן ספירה.</p>
-    <div class="io"><button data-t="in" aria-pressed="true">⬇ כניסה</button><button data-t="out" aria-pressed="false">⬆ יציאה</button></div>
+    <div class="io"><button data-t="in" aria-pressed="true">⬇ כניסה</button><button data-t="out" aria-pressed="false">⬆ יציאה</button><button data-t="shelf" aria-pressed="false">↪ הונח במדף</button></div>
+    <p id="shelfHelp" class="meta" hidden style="margin:-4px 0 12px">לרשום כאן סחורה שהעברת מהקבלה (או מהצד) אל המדף. לא משנה מי קיבל אותה – אפשר לרשום מכל טלפון.</p>
     <label id="pendBox" style="display:flex;gap:10px;align-items:center;background:#fff3b0;color:#111;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:16px;cursor:pointer"><input type="checkbox" id="pend" style="width:26px;height:26px;min-height:0;flex:none"> הסחורה <b>עוד לא הונחה במדף</b> (נמצאת באזור קבלה / בצד)</label>
   </div>
   <div class="ctx">
@@ -2668,8 +2669,8 @@ function tab(v){const sum=v==='sum';mode=v==='move'?'move':'count';
   if(sum)renderSum();else{render();renderRes()}
   location.hash=sum?'office':mv?'move':''}
 $('tCount').onclick=()=>tab('count');$('tMove').onclick=()=>tab('move');$('tSum').onclick=()=>tab('sum');
-document.querySelector('.io').onclick=e=>{const b=e.target.closest('button');if(!b)return;ioType=b.dataset.t;for(const x of document.querySelectorAll('.io button'))x.setAttribute('aria-pressed',x===b);$('pendBox').hidden=ioType!=='in'};
-const isMove=e=>e.type==='in'||e.type==='out';
+document.querySelector('.io').onclick=e=>{const b=e.target.closest('button');if(!b)return;ioType=b.dataset.t;for(const x of document.querySelectorAll('.io button'))x.setAttribute('aria-pressed',x===b);$('pendBox').hidden=ioType!=='in';$('shelfHelp').hidden=ioType!=='shelf'};
+const isMove=e=>e.type==='in'||e.type==='out'||e.type==='shelf';const TN=({in:'כניסה',out:'יציאה',shelf:'הונח במדף'});
 
 
 // ---------- search & count ----------
@@ -2715,7 +2716,7 @@ $('save').onclick=()=>{
   if(q===''||isNaN(+q)||+q<0){toast('צריך לרשום כמות');$('qty').focus();return}
   const mv=mode==='move';const e={id:S.device+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),wh:$('wh').value,loc:mv?'':$('loc').value.trim().toUpperCase(),type:mv?ioType:'count',doc:mv?$('doc').value.trim():'',pending:mv&&ioType==='in'&&$('pend').checked,sku:selected.k,desc:selected.d,qty:+q,by:who,ts:Date.now(),known:!selected.unk};
   S.entries.push(e);save();
-  toast(mv?`נרשמה ${e.type==='in'?'כניסה':'יציאה'}: ${e.sku} × ${e.qty}`:`נשמר: ${e.sku} × ${e.qty}`);if(mv){$('doc').value='';$('pend').checked=false}
+  toast(mv?`נרשם: ${TN[e.type]} – ${e.sku} × ${e.qty}`:`נשמר: ${e.sku} × ${e.qty}`);if(mv){$('doc').value='';$('pend').checked=false}
   selected=null;$('sel').hidden=true;$('q').value='';renderRes();render();$('q').focus();
 };
 
@@ -2723,7 +2724,7 @@ $('save').onclick=()=>{
 $('log').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const it=S.entries.find(x=>x.id===b.dataset.id);if(!it)return;
   if(b.dataset.act==='del'){if(await ask(`למחוק את ${it.sku} (${it.qty})?`)){S.entries=S.entries.filter(x=>x!==it);save();render();renderRes()}}
-  if(b.dataset.act==='shelve'){it.pending=false;it.shelvedTs=Date.now();it.edited=it.shelvedTs;save();render();toast('סומן שהונח במדף');return}
+  if(b.dataset.act==='shelve'){const now=Date.now();S.entries.push({id:S.device+'-'+now.toString(36)+'s',wh:it.wh,loc:'',type:'shelf',doc:'מתוך '+(it.doc||'כניסה'),sku:it.sku,desc:it.desc,qty:it.qty,by:$('who').value.trim()||it.by,ts:now,known:it.known});it.shelfDone=true;it.edited=now;save();render();toast('נרשם שהונח במדף');return}
   if(b.dataset.act==='edit'){
     if(await ask(`תיקון כמות ל-${it.sku}`,`<input id="eq" type="number" inputmode="decimal" min="0" step="any" value="${esc(it.qty)}" style="font-size:24px;text-align:center">`)){
       const v=$('eq').value;if(v!==''&&!isNaN(+v)&&+v>=0){it.qty=+v;it.edited=Date.now();save();render();toast('עודכן')}}
@@ -2735,7 +2736,7 @@ function render(){
   let html='',day='';
   for(const e of list.slice(0,300)){
     const d=dayKey(e.ts);if(d!==day){if(day)html+='</ul>';day=d;html+=`<h3>${esc(dayName(e.ts))} · ${list.filter(x=>dayKey(x.ts)===d).length} שורות</h3><ul class="log">`}
-    html+=`<li><div>${isMove(e)?`<span class="tag ${e.type}">${e.type==='in'?'כניסה':'יציאה'}</span> `:''}${e.pending?'<span class="tag warn">לא הונח במדף</span> ':''}${e.shelvedTs?`<span class="tag">הונח ${esc(fmt(e.shelvedTs))}</span> `:''}<span class="sku">${esc(e.sku)}</span>${e.known?'':'<span class="tag warn">לא ברשימה</span>'}${e.ts>S.lastSent||e.edited>S.lastSent?'<span class="tag">לא נשלח</span>':''}<div class="meta">${esc(e.wh)} · ${esc(isMove(e)?(e.doc||'ללא תעודה'):(e.loc||'ללא איתור'))} · ${new Date(e.ts).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}${e.by!==$('who').value.trim()?' · '+esc(e.by):''}</div>${e.pending?`<button class="btn y" style="min-height:40px;padding:4px 12px;margin-top:6px;font-size:15px" data-act="shelve" data-id="${esc(e.id)}">הונח במדף עכשיו</button>`:''}</div><button class="q" data-act="edit" data-id="${esc(e.id)}" aria-label="תיקון כמות">${esc(e.qty)}</button><button class="x" data-act="del" data-id="${esc(e.id)}">מחיקה</button></li>`;
+    html+=`<li><div>${isMove(e)?`<span class="tag ${e.type}">${TN[e.type]}</span> `:''}${e.pending&&!e.shelfDone?'<span class="tag warn">בקבלה</span> ':''}${e.shelvedTs?`<span class="tag">הונח ${esc(fmt(e.shelvedTs))}</span> `:''}<span class="sku">${esc(e.sku)}</span>${e.known?'':'<span class="tag warn">לא ברשימה</span>'}${e.ts>S.lastSent||e.edited>S.lastSent?'<span class="tag">לא נשלח</span>':''}<div class="meta">${esc(e.wh)} · ${esc(isMove(e)?(e.doc||'ללא תעודה'):(e.loc||'ללא איתור'))} · ${new Date(e.ts).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}${e.by!==$('who').value.trim()?' · '+esc(e.by):''}</div>${e.pending&&!e.shelfDone?`<button class="btn y" style="min-height:40px;padding:4px 12px;margin-top:6px;font-size:15px" data-act="shelve" data-id="${esc(e.id)}">הונח במדף עכשיו</button>`:''}</div><button class="q" data-act="edit" data-id="${esc(e.id)}" aria-label="תיקון כמות">${esc(e.qty)}</button><button class="x" data-act="del" data-id="${esc(e.id)}">מחיקה</button></li>`;
   }
   $('log').innerHTML=html?html+'</ul>':(mode==='move'?'<p class="meta">עוד לא נרשמו תנועות. בוחרים כניסה או יציאה, מחפשים מק"ט ורושמים כמות.</p>':'<p class="meta">עוד לא נספר כלום. בוחרים מחסן ואיתור, מחפשים מק"ט ורושמים כמות.</p>');
   const unsent=S.entries.filter(e=>e.ts>S.lastSent||e.edited>S.lastSent).length;
@@ -2774,7 +2775,7 @@ $('send').onclick=async()=>{
   if(!who){toast('צריך לרשום שם סופר למעלה');$('who').focus();return}
   if(!S.entries.length){toast('עוד אין ספירות בטלפון הזה');return}
   const now=Date.now(),d=new Date(now);
-  const rows=S.entries.map(e=>[S.device,now,e.id,e.wh,e.loc,e.sku,e.desc,e.qty,e.by,new Date(e.ts).toLocaleString('he-IL'),e.ts,e.known?'כן':'לא',e.type==='in'?'כניסה':e.type==='out'?'יציאה':'ספירה',e.doc||'',e.pending?'לא':(e.shelvedTs||'')]);
+  const rows=S.entries.map(e=>[S.device,now,e.id,e.wh,e.loc,e.sku,e.desc,e.qty,e.by,new Date(e.ts).toLocaleString('he-IL'),e.ts,e.known?'כן':'לא',e.type==='in'?'כניסה':e.type==='out'?'יציאה':e.type==='shelf'?'הנחה במדף':'ספירה',e.doc||'',e.pending?'לא':(e.shelvedTs||'')]);
   const name=`ספירה_${who.replace(/[^\p{L}\p{N}_-]+/gu,'_')}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
   const ok=await deliver(name,toCsv([COLS,...rows]),`ספירת מלאי – ${who} – ${S.entries.length} שורות`);
   if(ok){S.lastSent=now;save();render();toast('הקובץ מוכן – לבחור וואטסאפ או מייל ולשלוח למשרד')}
@@ -2787,7 +2788,7 @@ $('imp').addEventListener('change',async ev=>{
     const rows=parseCsv(await file.text()),h=rows[0]||[];
     if(h[0]!=='מכשיר'||h[5]!=='מק"ט'){msgs.push(`${file.name}: לא קובץ ספירה`);continue}
     const groups={};
-    for(const r of rows.slice(1)){if(!r[2])continue;(groups[r[0]]=groups[r[0]]||{sent:+r[1]||0,rows:[]}).rows.push({id:r[2],wh:r[3],loc:r[4],sku:r[5],desc:r[6],qty:+r[7]||0,by:r[8],ts:+r[10]||0,known:r[11]!=='לא',type:r[12]==='כניסה'?'in':r[12]==='יציאה'?'out':'count',doc:r[13]||'',pending:r[14]==='לא',shelvedTs:/^\d+$/.test(r[14]||'')?+r[14]:0})}
+    for(const r of rows.slice(1)){if(!r[2])continue;(groups[r[0]]=groups[r[0]]||{sent:+r[1]||0,rows:[]}).rows.push({id:r[2],wh:r[3],loc:r[4],sku:r[5],desc:r[6],qty:+r[7]||0,by:r[8],ts:+r[10]||0,known:r[11]!=='לא',type:r[12]==='כניסה'?'in':r[12]==='יציאה'?'out':r[12]==='הנחה במדף'?'shelf':'count',doc:r[13]||'',pending:r[14]==='לא',shelvedTs:/^\d+$/.test(r[14]||'')?+r[14]:0})}
     for(const [dev,g] of Object.entries(groups)){
       const cur=OFF.devices[dev];const by=[...new Set(g.rows.map(x=>x.by))].join(', ');
       if(cur&&cur.sent>=g.sent){msgs.push(`${by}: הקובץ הזה כבר נטען או ישן יותר – דולג`);continue}
@@ -2806,7 +2807,7 @@ $('whSeg').innerHTML=['',...WHS].map(w=>`<button data-w="${w}" aria-pressed="${w
 $('whSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;sumWh=b.dataset.w;for(const x of $('whSeg').children)x.setAttribute('aria-pressed',x===b);renderSum()};
 $('viewSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;sumView=b.dataset.v;for(const x of $('viewSeg').children)x.setAttribute('aria-pressed',x===b);renderSum()};
 $('fq').addEventListener('input',()=>renderSum());
-const HELP={pri:'טבלה אחת לכל מק"ט בכל מחסן, כל השורות מחוברות ומתוקנות לפי כניסות ויציאות שהיו אחרי הספירה. זו הטבלה להעתקה לפריוריטי.',chk:'מק"טים שכדאי להסתכל עליהם לפני שמעתיקים: נספרו ע"י כמה סופרים, בכמה איתורים, לא קיימים ברשימה, או במחסן שלא רשומים בו.',miss:'מק"טים שרשומים במחסן אבל אף אחד עוד לא ספר. לבדוק אם באמת אין מהם, או שפספסו.',mov:'כל הכניסות והיציאות שנרשמו. כניסה שסומנה "עוד לא הונחה במדף" מתווספת לכמות עד שמסמנים שהונחה, ואז נבדק אם הונחה לפני הספירה של המדף או אחריה. תנועה אחרי שהמק"ט נספר מתוקנת אוטומטית בטבלה לפריוריטי; תנועה לפני הספירה כבר בתוך הכמות שנספרה. כל תנועה צריכה להיקלט גם בפריוריטי.',raw:'כל שורות הספירה כפי שנרשמו, עם זמן ושם הסופר. שימושי להשוואה מול תנועות מלאי בפריוריטי.'};
+const HELP={pri:'טבלה אחת לכל מק"ט בכל מחסן, כל השורות מחוברות ומתוקנות לפי כניסות ויציאות שהיו אחרי הספירה. זו הטבלה להעתקה לפריוריטי.',chk:'מק"טים שכדאי להסתכל עליהם לפני שמעתיקים: נספרו ע"י כמה סופרים, בכמה איתורים, לא קיימים ברשימה, או במחסן שלא רשומים בו.',miss:'מק"טים שרשומים במחסן אבל אף אחד עוד לא ספר. לבדוק אם באמת אין מהם, או שפספסו.',mov:'כל הכניסות, היציאות וההנחות במדף. סחורה שנכנסה לקבלה מתווספת לכמות עד שמישהו (מכל טלפון) רושם שהונחה במדף; אז נבדק אם הונחה לפני הספירה של המק"ט או אחריה. תנועה אחרי שהמק"ט נספר מתוקנת אוטומטית בטבלה לפריוריטי; תנועה לפני הספירה כבר בתוך הכמות שנספרה. כל תנועה צריכה להיקלט גם בפריוריטי.',raw:'כל שורות הספירה כפי שנרשמו, עם זמן ושם הסופר. שימושי להשוואה מול תנועות מלאי בפריוריטי.'};
 function allRows(){
   const m=new Map();
   for(const d of Object.values(OFF.devices))for(const r of d.rows)m.set(r.id,r);
@@ -2826,15 +2827,35 @@ function compute(){
     if(a.locs.size>1)a.flags.push(`${a.locs.size} איתורים`);
     if(dayKey(a.first)!==dayKey(a.last))a.flags.push('נספר בימים שונים');
     a.counted=a.qty;a.adj=0;a.mvN=0}
-  for(const m of mv){const a=agg.get(m.wh+'|'+m.sku),sign=m.type==='in'?1:-1;
+  const fl=(a,f)=>{if(!a.flags.includes(f))a.flags.push(f)};
+  const place=(a,q,t,m)=>{ // q units reached the shelf at time t
+    if(t>a.last){a.adj+=q;return'אחרי הספירה'}if(t<a.first)return'לפני הספירה';fl(a,'תנועה באמצע הספירה');return'באמצע הספירה'};
+  // old-format shelvedTs -> shelf record
+  const all=[...mv];for(const m of mv)if(m.type==='in'&&m.shelvedTs&&!m.pending)all.push({...m,id:m.id+'~s',type:'shelf',ts:m.shelvedTs,_fromOld:1,pending:false});
+  for(const m of mv)if(m.shelvedTs)m.pending=true;
+  all.sort((x,y)=>x.ts-y.ts);
+  const pools=new Map();
+  for(const m of all){const k=m.wh+'|'+m.sku,a=agg.get(k);
+    if(m.type==='in'&&m.pending){m.left=m.qty;(pools.get(k)||pools.set(k,[]).get(k)).push(m)}
     if(!a){m.status='המק"ט עוד לא נספר';continue}
-    a.mvN++;
-    const t=m.type==='in'&&m.shelvedTs?m.shelvedTs:m.ts;
-    if(m.type==='in'&&m.pending){a.adj+=m.qty;m.status='עוד לא הונח במדף – נוסף לכמות';if(!a.flags.includes('כניסה שלא הונחה במדף'))a.flags.push('כניסה שלא הונחה במדף')}
-    else if(t>a.last){a.adj+=sign*m.qty;m.status=m.shelvedTs?'הונח במדף אחרי הספירה – נוסף לכמות':'אחרי הספירה – נכלל בתיקון'}
-    else if(t<a.first){m.status=m.shelvedTs?'הונח במדף לפני הספירה – כבר בתוך הכמות':'לפני הספירה – כבר בתוך הכמות'}
-    else{m.status='באמצע הספירה – לבדוק';if(!a.flags.includes('תנועה באמצע הספירה'))a.flags.push('תנועה באמצע הספירה')}
-    if(dayKey(m.ts)===dayKey(a.last)&&!a.flags.includes('זז ביום הספירה'))a.flags.push('זז ביום הספירה')}
+    if(dayKey(m.ts)===dayKey(a.last))fl(a,'זז ביום הספירה');
+    if(m.type==='in'&&m.pending)continue;
+    if(m.type==='shelf'){
+      let q=m.qty;const pool=pools.get(k)||[];
+      for(const p of pool){if(!q)break;if(p.left<=0)continue;const u=Math.min(p.left,q);p.left-=u;q-=u}
+      const used=m.qty-q,w=used?place(a,used,m.ts,m):'';
+      m.status=used?(w==='אחרי הספירה'?'הונח אחרי הספירה – נוסף לכמות':w==='לפני הספירה'?'הונח לפני הספירה – כבר בתוך הכמות':'הונח באמצע הספירה – לבדוק'):'';
+      if(q){m.status+=(m.status?' · ':'')+`${q} יח' בלי כניסה מתאימה בקבלה – לבדוק`;fl(a,'הנחה במדף בלי כניסה מתאימה')}
+      continue}
+    const sign=m.type==='in'?1:-1;
+    if(m.ts>a.last){a.adj+=sign*m.qty;m.status='אחרי הספירה – נכלל בתיקון'}
+    else if(m.ts<a.first)m.status='לפני הספירה – כבר בתוך הכמות';
+    else{m.status='באמצע הספירה – לבדוק';fl(a,'תנועה באמצע הספירה')}
+  }
+  for(const [k,pool] of pools){const a=agg.get(k);for(const p of pool){if(!a)continue;
+    if(p.left>0){a.adj+=p.left;fl(a,'סחורה בקבלה שלא הונחה במדף');p.status=`בקבלה: ${p.left} יח' עוד לא הונחו – נוספו לכמות`}
+    else p.status='הונח במדף במלואו (ראו שורת "הונח במדף")'}}
+  const mvOut=all.filter(m=>!m._fromOld);mv.length=0;mv.push(...mvOut);
   for(const a of tot){a.qty=a.counted+a.adj;if(a.adj)a.flags.push(`תוקן לפי תנועות (${a.adj>0?'+':''}${a.adj})`)}
   const counted=new Set(tot.map(a=>a.wh+'|'+a.sku));
   const miss=[];for(const s of SKUS)for(const w of s.w)if((!sumWh||w===sumWh)&&!counted.has(w+'|'+s.k))miss.push({wh:w,sku:s.k,desc:s.d});
@@ -2857,7 +2878,7 @@ function renderSum(){
   if(sumView==='pri'){list=r.tot.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>תאור</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span>${x.flags.length?' <span class="tag warn">לבדיקה</span>':''}</td><td>${esc(x.desc)}</td><td class="n">${x.qty}</td></tr>`}
   else if(sumView==='chk'){list=r.chk.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>למה</th><th>פירוט</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span><span class="desc">${esc(x.desc)}</span></td><td>${x.flags.map(t=>`<span class="tag warn">${esc(t)}</span>`).join(' ')}</td><td class="meta">${esc([...x.who].join(', '))}<br><span dir="ltr">${esc([...x.locs].join(', '))}</span></td><td class="n">${x.qty}${x.adj?`<br><span class="meta">נספר ${x.counted}</span>`:''}</td></tr>`}
   else if(sumView==='miss'){list=r.miss.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>תאור</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span></td><td>${esc(x.desc)}</td></tr>`}
-  else if(sumView==='mov'){list=r.mv.filter(ok);head='<tr><th>זמן</th><th>סוג</th><th>מחסן</th><th>מק"ט</th><th>כמות</th><th>תעודה / סופר</th><th>מצב</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td><span class="tag ${x.type}">${x.type==='in'?'כניסה':'יציאה'}</span></td><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span></td><td class="n">${x.qty}</td><td>${esc(x.doc)}<br><span class="meta">${esc(x.by)}</span></td><td class="meta">${esc(x.status)}</td></tr>`}
+  else if(sumView==='mov'){list=r.mv.filter(ok);head='<tr><th>זמן</th><th>סוג</th><th>מחסן</th><th>מק"ט</th><th>כמות</th><th>תעודה / סופר</th><th>מצב</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td><span class="tag ${x.type}">${TN[x.type]}</span></td><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span></td><td class="n">${x.qty}</td><td>${esc(x.doc)}<br><span class="meta">${esc(x.by)}</span></td><td class="meta">${esc(x.status)}</td></tr>`}
   else{list=[...r.es].sort((a,b)=>a.ts-b.ts).filter(ok);head='<tr><th>זמן</th><th>סופר</th><th>מחסן</th><th>איתור</th><th>מק"ט</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td>${esc(x.by)}</td><td>${esc(x.wh)}</td><td dir="ltr">${esc(x.loc)}</td><td><span class="sku">${esc(x.sku)}</span></td><td class="n">${x.qty}</td></tr>`}
   $('tbl').innerHTML=head+list.slice(0,400).map(body).join('');
   $('tblMore').textContent=list.length>400?`מוצגות 400 מתוך ${list.length} שורות. ההורדה לאקסל כוללת את כולן.`:(list.length?'':'אין שורות להצגה.');
@@ -2866,7 +2887,7 @@ function exportRows(){
   const r=compute();
   if(sumView==='pri')return[['מחסן','מק"ט','תאור','כמות'],...r.tot.map(x=>[x.wh,x.sku,x.desc,x.qty])];
   if(sumView==='chk')return[['מחסן','מק"ט','תאור','כמות סופית','נספר','תיקון תנועות','למה לבדוק','סופרים','איתורים','ספירה ראשונה','ספירה אחרונה'],...r.chk.map(x=>[x.wh,x.sku,x.desc,x.qty,x.counted,x.adj,x.flags.join(' | '),[...x.who].join(' | '),[...x.locs].join(' | '),fmt(x.first),fmt(x.last)])];
-  if(sumView==='mov')return[['זמן','סוג','מחסן','מק"ט','תאור','כמות','תעודה','סופר','מצב'],...r.mv.map(x=>[fmt(x.ts),x.type==='in'?'כניסה':'יציאה',x.wh,x.sku,x.desc,x.qty,x.doc,x.by,x.status])];
+  if(sumView==='mov')return[['זמן','סוג','מחסן','מק"ט','תאור','כמות','תעודה','סופר','מצב'],...r.mv.map(x=>[fmt(x.ts),TN[x.type],x.wh,x.sku,x.desc,x.qty,x.doc,x.by,x.status])];
   if(sumView==='miss')return[['מחסן','מק"ט','תאור'],...r.miss.map(x=>[x.wh,x.sku,x.desc])];
   return[['זמן','סופר','מחסן','איתור','מק"ט','תאור','כמות'],...[...r.es].sort((a,b)=>a.ts-b.ts).map(x=>[fmt(x.ts),x.by,x.wh,x.loc,x.sku,x.desc,x.qty])];
 }
