@@ -2825,6 +2825,7 @@ function compute(){
     if(!a.known||!s)a.flags.push('לא ברשימה');else if(!s.w.includes(a.wh))a.flags.push('לא רשום במחסן הזה');
     if(a.who.size>1)a.flags.push(`${a.who.size} סופרים`);
     if(a.locs.size>1)a.flags.push(`${a.locs.size} איתורים`);
+    {const per={};for(const e of es)if(e.wh===a.wh&&e.sku===a.sku){const k=(e.loc||'-')+'|'+e.by;per[k]=(per[k]||0)+1}if(Object.values(per).some(v=>v>1))a.flags.push('אותו סופר ספר פעמיים באותו איתור')}
     if(dayKey(a.first)!==dayKey(a.last))a.flags.push('נספר בימים שונים');
     a.counted=a.qty;a.adj=0;a.mvN=0}
   const fl=(a,f)=>{if(!a.flags.includes(f))a.flags.push(f)};
