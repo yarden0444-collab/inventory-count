@@ -2941,21 +2941,27 @@ function makeXlsx(rows){
     ['xl/worksheets/sheet1.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${sd}</sheetData></worksheet>`]])}
 const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+let sharePending=false;
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
 async function deliver(name,rows,isSend){
   const blob=makeXlsx(rows);
   if(isMobile()&&navigator.share&&navigator.canShare){
     const tries=[];try{tries.push(new File([blob],name,{type:XMIME}))}catch(e){}
     try{tries.push(new File(['\ufeff'+toCsv(rows).replace(/^\ufeff/,'')],name.replace(/\.xlsx$/,'.csv'),{type:'text/csv'}))}catch(e){}
-    for(const f of tries){let can=false;try{can=navigator.canShare({files:[f]})}catch(e){}
+    if(!sharePending)for(const f of tries){let can=false;try{can=navigator.canShare({files:[f]})}catch(e){}
       if(!can)continue;
-      try{await navigator.share({files:[f]});return true}catch(e){if(e&&e.name==='AbortError')return false;break}}
+      let pr;try{pr=navigator.share({files:[f]})}catch(e){break}
+      sharePending=true;pr.then(()=>{sharePending=false},()=>{sharePending=false});
+      const res=await Promise.race([pr.then(()=>'ok',e=>e),new Promise(x=>setTimeout(()=>x('wait'),2000))]);
+      if(res==='ok'||res==='wait')return true;
+      if(res&&res.name==='AbortError')return false;
+      break}
   }
   download(blob,name);
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='15';
+const VER='16';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -2969,7 +2975,7 @@ function buildSend(){
   const who=$('who').value.trim(),now=Date.now(),d=new Date(now);
   const rows=S.entries.map(e=>[S.device,now,e.id,e.wh,e.loc,e.sku,e.desc,e.qty,e.by,new Date(e.ts).toLocaleString('he-IL'),e.ts,e.known?'כן':'לא',e.type==='in'?'כניסה':e.type==='out'?'יציאה':'ספירה','','']);
   const all=[COLS,...rows.map(r=>r.map((v,i)=>i===7?(+v||0):String(v??'')))];
-  return{now,who,rows:all,csv:toCsv([COLS,...rows]),name:`count_${S.device.slice(-5)}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.xlsx`};
+  return{now,who,rows:all,csv:toCsv([COLS,...rows]),name:`count_${S.device.slice(-5)}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}.xlsx`};
 }
 function markSent(now){S.lastSent=now;save();render()}
 
@@ -3121,7 +3127,7 @@ function renderSum(){
   const f=norm($('fq').value),fl=$('fq').value.trim().toLowerCase();
   const ok=x=>!f||norm(x.sku).includes(f)||String(x.desc||'').toLowerCase().includes(fl);
   let head,body,list;
-  if(sumView==='pri'){list=r.tot.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>תאור</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span>${x.flags.length?' <span class="tag warn">לבדיקה</span>':''}</td><td>${esc(x.desc)}</td><td class="n">${x.qty}</td></tr>`}
+  if(sumView==='pri'){list=r.tot.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>תאור</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span>${x.flags.filter(f=>!f.startsWith('תוקן')).map(f=>` <span class="tag warn">${esc(f)}</span>`).join('')}${x.adj?` <span class="tag">${esc(`נספר ${x.counted}, תנועות ${x.adj>0?'+':''}${x.adj}`)}</span>`:''}</td><td>${esc(x.desc)}</td><td class="n">${x.qty}</td></tr>`}
   else if(sumView==='chk'){list=r.chk.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>למה</th><th>פירוט</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span><span class="desc">${esc(x.desc)}</span></td><td>${x.flags.map(t=>`<span class="tag warn">${esc(t)}</span>`).join(' ')}</td><td class="meta">${esc([...x.who].join(', '))}<br><span dir="ltr">${esc([...x.locs].join(', '))}</span></td><td class="n">${x.qty}${x.adj?`<br><span class="meta">נספר ${x.counted}</span>`:''}</td></tr>`}
   else if(sumView==='miss'){list=r.miss.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>תאור</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span></td><td>${esc(x.desc)}</td></tr>`}
   else if(sumView==='mov'){list=r.mv.filter(ok);head='<tr><th>זמן</th><th>סוג</th><th>מחסן</th><th>מק"ט</th><th>כמות</th><th>מדף / סופר</th><th>מצב</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td><span class="tag ${x.type}">${TN[x.type]}</span></td><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span></td><td class="n">${x.qty}</td><td dir="ltr">${esc(x.loc)}<br><span class="meta">${esc(x.by)}</span></td><td class="meta">${esc(x.status)}</td></tr>`}
