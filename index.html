@@ -3036,11 +3036,11 @@ function renderSum(){
 }
 function exportRows(){
   const r=compute();
-  if(sumView==='pri')return[['מחסן','מק"ט','תאור','כמות'],...r.tot.map(x=>[x.wh,x.sku,x.desc,x.qty])];
-  if(sumView==='chk')return[['מחסן','מק"ט','תאור','כמות סופית','נספר','תיקון תנועות','למה לבדוק','סופרים','איתורים','ספירה ראשונה','ספירה אחרונה'],...r.chk.map(x=>[x.wh,x.sku,x.desc,x.qty,x.counted,x.adj,x.flags.join(' | '),[...x.who].join(' | '),[...x.locs].join(' | '),fmt(x.first),fmt(x.last)])];
-  if(sumView==='mov')return[['זמן','סוג','מחסן','מק"ט','תאור','כמות','תעודה','סופר','מצב'],...r.mv.map(x=>[fmt(x.ts),TN[x.type],x.wh,x.sku,x.desc,x.qty,x.doc,x.by,x.status])];
-  if(sumView==='miss')return[['מחסן','מק"ט','תאור'],...r.miss.map(x=>[x.wh,x.sku,x.desc])];
-  return[['זמן','סופר','מחסן','איתור','מק"ט','תאור','כמות'],...[...r.es].sort((a,b)=>a.ts-b.ts).map(x=>[fmt(x.ts),x.by,x.wh,x.loc,x.sku,x.desc,x.qty])];
+  if(sumView==='pri')return[['מחסן','תאור','מק"ט','כמות'],...r.tot.map(x=>[x.wh,x.desc,x.sku,x.qty])];
+  if(sumView==='chk')return[['מחסן','תאור','מק"ט','כמות סופית','נספר','תיקון תנועות','למה לבדוק','סופרים','איתורים','ספירה ראשונה','ספירה אחרונה'],...r.chk.map(x=>[x.wh,x.desc,x.sku,x.qty,x.counted,x.adj,x.flags.join(' | '),[...x.who].join(' | '),[...x.locs].join(' | '),fmt(x.first),fmt(x.last)])];
+  if(sumView==='mov')return[['זמן','סוג','מחסן','תאור','מק"ט','כמות','תעודה','סופר','מצב'],...r.mv.map(x=>[fmt(x.ts),TN[x.type],x.wh,x.desc,x.sku,x.qty,x.doc,x.by,x.status])];
+  if(sumView==='miss')return[['מחסן','תאור','מק"ט'],...r.miss.map(x=>[x.wh,x.desc,x.sku])];
+  return[['זמן','סופר','מחסן','איתור','תאור','מק"ט','כמות'],...[...r.es].sort((a,b)=>a.ts-b.ts).map(x=>[fmt(x.ts),x.by,x.wh,x.loc,x.desc,x.sku,x.qty])];
 }
 $('dl').onclick=()=>{const n={pri:'לפריוריטי',chk:'לבדיקה',miss:'לא_נספרו',mov:'תנועות',raw:'כל_השורות'}[sumView];deliver(`ספירה_2027_${n}_${sumWh||'כל_המחסנים'}.csv`,toCsv(exportRows()))};
 $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('הועתק – להדביק באקסל')}catch(e){toast('ההעתקה לא הצליחה, השתמשו בהורדה')}};
