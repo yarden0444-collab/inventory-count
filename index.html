@@ -2928,23 +2928,38 @@ async function deliver(name,text,shareText,allowText){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
   return true;
 }
-async function fallbackSend(text,who){
-  const plain=text.replace(/^\ufeff/,'');
-  const body=`<p style="margin-top:0">הטלפון לא פתח את חלון השיתוף${inApp()?' – כנראה הקישור נפתח בתוך אפליקציה (וואטסאפ / Claude). הכי טוב: לפתוח את הקישור ב<b>ספארי</b> או ב<b>כרום</b>':''}.</p><p>אפשר לשלוח כך: ללחוץ <b>העתקה</b>, לפתוח וואטסאפ, להדביק בהודעה למשרד ולשלוח.</p><button type="button" class="btn y" id="fbCopy" style="width:100%">העתקה</button><p class="meta" id="fbMsg"></p>`;
+async function fallbackSend(B,errText){
+  const plain=B.csv.replace(/^\ufeff/,'');
+  const canFile=!!(navigator.share);
+  const body=`<p style="margin-top:0">חלון השיתוף לא נפתח${inApp()?' – כנראה הקישור פתוח בתוך אפליקציה (וואטסאפ / Claude). הכי טוב לפתוח אותו ב<b>ספארי</b> או ב<b>כרום</b>':''}.</p>${canFile?'<button type="button" class="btn y" id="fbShare" style="width:100%;margin-bottom:8px">שיתוף הקובץ (וואטסאפ / מייל)</button>':''}<button type="button" class="btn" id="fbCopy" style="width:100%">העתקה כטקסט – להדביק בוואטסאפ</button><p class="meta" id="fbMsg"></p>${errText?`<p class="meta">פרטים: ${esc(errText)}</p>`:''}`;
   const p=ask('שליחה למשרד',body);
-  $('fbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(plain);$('fbMsg').textContent='הועתק ✓ עכשיו להדביק בוואטסאפ ולשלוח למשרד.'}catch(e){const ta=document.createElement('textarea');ta.value=plain;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,plain.length);let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();$('fbMsg').textContent=ok?'הועתק ✓ עכשיו להדביק בוואטסאפ ולשלוח למשרד.':'ההעתקה לא הצליחה. פתחו את הקישור בספארי או בכרום ונסו שוב.'}};
+  if(canFile)$('fbShare').onclick=async()=>{
+    try{let f=null;try{f=new File([B.csv],B.name,{type:'text/csv'})}catch(e){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:B.name});else await navigator.share({title:B.name,text:plain});
+      markSent(B.now);$('fbMsg').textContent='נשלח ✓';}
+    catch(e){if(!(e&&e.name==='AbortError'))$('fbMsg').textContent='השיתוף לא עבד. נסו "העתקה כטקסט".'}};
+  $('fbCopy').onclick=async()=>{let ok=false;
+    try{await navigator.clipboard.writeText(plain);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=plain;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,plain.length);try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
+    if(ok)markSent(B.now);
+    $('fbMsg').textContent=ok?'הועתק ✓ עכשיו לפתוח וואטסאפ, להדביק בהודעה למשרד ולשלוח.':'ההעתקה לא הצליחה. פתחו את הקישור בספארי או בכרום ונסו שוב.'};
   return p;
 }
+function buildSend(){
+  const who=$('who').value.trim(),now=Date.now(),d=new Date(now);
+  const rows=S.entries.map(e=>[S.device,now,e.id,e.wh,e.loc,e.sku,e.desc,e.qty,e.by,new Date(e.ts).toLocaleString('he-IL'),e.ts,e.known?'כן':'לא',e.type==='in'?'כניסה':e.type==='out'?'יציאה':'ספירה','','']);
+  const safe=who.replace(/[\\/:*?"<>|\s]+/g,'_')||'סופר';
+  return{now,who,csv:toCsv([COLS,...rows]),name:`ספירה_${safe}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`};
+}
+function markSent(now){S.lastSent=now;save();render()}
 $('send').onclick=async()=>{
-  const who=$('who').value.trim();
-  if(!who){toast('צריך לרשום שם סופר למעלה');$('who').focus();return}
-  if(!S.entries.length){toast('עוד אין ספירות בטלפון הזה');return}
-  const now=Date.now(),d=new Date(now);
-  const rows=S.entries.map(e=>[S.device,now,e.id,e.wh,e.loc,e.sku,e.desc,e.qty,e.by,new Date(e.ts).toLocaleString('he-IL'),e.ts,e.known?'כן':'לא',e.type==='in'?'כניסה':e.type==='out'?'יציאה':e.type==='shelf'?'הנחה במדף':'ספירה',e.doc||'',e.pending?'לא':(e.shelvedTs||'')]);
-  const name=`ספירה_${who.replace(/[^\p{L}\p{N}_-]+/gu,'_')}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
-  const csv=toCsv([COLS,...rows]);let ok=await deliver(name,csv,`ספירת מלאי – ${who}`,true);
-  if(ok==='fallback'){const sent=await fallbackSend(csv,who);ok=sent&&/הועתק/.test($('fbMsg')?.textContent||'');if(ok){S.lastSent=now;save();render()}return}
-  if(ok){S.lastSent=now;save();render();toast('הקובץ מוכן – לבחור וואטסאפ או מייל ולשלוח למשרד')}
+  try{
+    if(!$('who').value.trim()){await ask('צריך לרשום את השם שלך','<p class="meta" style="margin:0">רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב על "שליחה למשרד".</p>');$('who').focus();return}
+    if(!S.entries.length){await ask('אין מה לשלוח','<p class="meta" style="margin:0">עוד לא נשמרו ספירות או תנועות בטלפון הזה.</p>');return}
+    const B=buildSend();
+    let ok=await deliver(B.name,B.csv,`ספירת מלאי – ${B.who}`,true);
+    if(ok==='fallback'){await fallbackSend(B);return}
+    if(ok){markSent(B.now);toast('נשלח / הקובץ מוכן לשליחה')}
+  }catch(err){try{await fallbackSend(buildSend(),String(err&&err.message||err))}catch(_){toast('השליחה נכשלה – נסו לפתוח את הקישור בספארי')}}
 };
 
 // ---------- office: import ----------
