@@ -178,6 +178,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 <div class="send" id="sendBar">
   <div class="in">
     <div class="meta" id="sendTxt"></div>
+    <button class="btn ghost" id="sendTxt2" style="min-height:48px;padding:8px 10px;font-size:14px">שליחה<br>כטקסט</button>
     <button class="btn y" id="send">שליחה למשרד</button>
   </div>
 </div>
@@ -2913,20 +2914,45 @@ function parseCsv(t){
   return out;
 }
 const inApp=()=>/FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\/|Claude|wv\)|; wv/i.test(navigator.userAgent)||(/iPhone|iPad/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent));
-async function deliver(name,text,shareText,allowText){
-  const blob=new Blob([text],{type:'text/csv;charset=utf-8'});
-  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
-  if(mobile&&navigator.share){
-    let f=null;try{f=new File([blob],name,{type:'text/csv'})}catch(e){}
-    try{
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}
-      if(allowText){await navigator.share({title:name,text:text.replace(/^\ufeff/,'')});return true}
-    }catch(e){if(e&&e.name==='AbortError')return false}
-    if(allowText)return'fallback';
+// ---- tiny xlsx writer (stored zip) ----
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const [name,str] of files){const nb=enc.encode(name),db=enc.encode(str),crc=crc32(db),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,db);const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db.length}
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function makeXlsx(rows){
+  const x=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+  const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+  const sd=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=colL(ci)+(ri+1);return typeof v==='number'&&isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`}).join('')+'</row>').join('');
+  return zipStore([
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ספירה" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${sd}</sheetData></worksheet>`]])}
+const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+async function deliver(name,rows,allowFallback){
+  const blob=makeXlsx(rows);
+  if(isMobile()&&navigator.share){
+    let f=null;try{f=new File([blob],name,{type:XMIME})}catch(e){}
+    try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}
+    catch(e){if(e&&e.name==='AbortError')return false}
+    if(allowFallback)return'fallback';
   }
-  if(mobile&&allowText)return'fallback';
+  if(isMobile()&&allowFallback)return'fallback';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
   return true;
+}
+async function shareText(B){
+  const plain=B.csv.replace(/^\ufeff/,'');
+  if(navigator.share){try{await navigator.share({text:plain});markSent(B.now);return}catch(e){if(e&&e.name==='AbortError')return}}
+  await fallbackSend(B);
 }
 async function fallbackSend(B,errText){
   const plain=B.csv.replace(/^\ufeff/,'');
@@ -2934,8 +2960,8 @@ async function fallbackSend(B,errText){
   const body=`<p style="margin-top:0">חלון השיתוף לא נפתח${inApp()?' – כנראה הקישור פתוח בתוך אפליקציה (וואטסאפ / Claude). הכי טוב לפתוח אותו ב<b>ספארי</b> או ב<b>כרום</b>':''}.</p>${canFile?'<button type="button" class="btn y" id="fbShare" style="width:100%;margin-bottom:8px">שיתוף הקובץ (וואטסאפ / מייל)</button>':''}<button type="button" class="btn" id="fbCopy" style="width:100%">העתקה כטקסט – להדביק בוואטסאפ</button><p class="meta" id="fbMsg"></p>${errText?`<p class="meta">פרטים: ${esc(errText)}</p>`:''}`;
   const p=ask('שליחה למשרד',body);
   if(canFile)$('fbShare').onclick=async()=>{
-    try{let f=null;try{f=new File([B.csv],B.name,{type:'text/csv'})}catch(e){}
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:B.name});else await navigator.share({title:B.name,text:plain});
+    try{let f=null;try{f=new File([makeXlsx(B.rows)],B.name,{type:XMIME})}catch(e){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else await navigator.share({text:plain});
       markSent(B.now);$('fbMsg').textContent='נשלח ✓';}
     catch(e){if(!(e&&e.name==='AbortError'))$('fbMsg').textContent='השיתוף לא עבד. נסו "העתקה כטקסט".'}};
   $('fbCopy').onclick=async()=>{let ok=false;
@@ -2947,18 +2973,22 @@ async function fallbackSend(B,errText){
 function buildSend(){
   const who=$('who').value.trim(),now=Date.now(),d=new Date(now);
   const rows=S.entries.map(e=>[S.device,now,e.id,e.wh,e.loc,e.sku,e.desc,e.qty,e.by,new Date(e.ts).toLocaleString('he-IL'),e.ts,e.known?'כן':'לא',e.type==='in'?'כניסה':e.type==='out'?'יציאה':'ספירה','','']);
-  const safe=who.replace(/[\\/:*?"<>|\s]+/g,'_')||'סופר';
-  return{now,who,csv:toCsv([COLS,...rows]),name:`ספירה_${safe}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`};
+  const all=[COLS,...rows.map(r=>r.map((v,i)=>i===7?(+v||0):String(v??'')))];
+  return{now,who,rows:all,csv:toCsv([COLS,...rows]),name:`count_${S.device.slice(-5)}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.xlsx`};
 }
 function markSent(now){S.lastSent=now;save();render()}
+$('sendTxt2').onclick=async()=>{try{
+  if(!$('who').value.trim()){await ask('צריך לרשום את השם שלך','<p class="meta" style="margin:0">רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב.</p>');return}
+  if(!S.entries.length){await ask('אין מה לשלוח','<p class="meta" style="margin:0">עוד לא נשמרו ספירות או תנועות בטלפון הזה.</p>');return}
+  await shareText(buildSend())}catch(e){toast('השליחה נכשלה')}};
 $('send').onclick=async()=>{
   try{
     if(!$('who').value.trim()){await ask('צריך לרשום את השם שלך','<p class="meta" style="margin:0">רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב על "שליחה למשרד".</p>');$('who').focus();return}
     if(!S.entries.length){await ask('אין מה לשלוח','<p class="meta" style="margin:0">עוד לא נשמרו ספירות או תנועות בטלפון הזה.</p>');return}
     const B=buildSend();
-    let ok=await deliver(B.name,B.csv,`ספירת מלאי – ${B.who}`,true);
+    let ok=await deliver(B.name,B.rows,true);
     if(ok==='fallback'){await fallbackSend(B);return}
-    if(ok){markSent(B.now);toast('נשלח / הקובץ מוכן לשליחה')}
+    if(ok){markSent(B.now);toast('נשלח ✓')}
   }catch(err){try{await fallbackSend(buildSend(),String(err&&err.message||err))}catch(_){toast('השליחה נכשלה – נסו לפתוח את הקישור בספארי')}}
 };
 
@@ -3115,7 +3145,7 @@ function exportRows(){
   if(sumView==='miss')return[['מחסן','תאור','מק"ט'],...r.miss.map(x=>[x.wh,x.desc,x.sku])];
   return[['זמן','סופר','מחסן','איתור','תאור','מק"ט','כמות'],...[...r.es].sort((a,b)=>a.ts-b.ts).map(x=>[fmt(x.ts),x.by,x.wh,x.loc,x.desc,x.sku,x.qty])];
 }
-$('dl').onclick=()=>{const n={pri:'לפריוריטי',chk:'לבדיקה',miss:'לא_נספרו',mov:'תנועות',raw:'כל_השורות'}[sumView];deliver(`ספירה_2027_${n}_${sumWh||'כל_המחסנים'}.csv`,toCsv(exportRows()))};
+$('dl').onclick=()=>{const n={pri:'לפריוריטי',chk:'לבדיקה',miss:'לא_נספרו',mov:'תנועות',raw:'כל_השורות'}[sumView];deliver(`ספירה_2027_${n}_${sumWh||'כל_המחסנים'}.xlsx`,exportRows(),false)};
 $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('הועתק – להדביק באקסל')}catch(e){toast('ההעתקה לא הצליחה, השתמשו בהורדה')}};
 
 // ---------- boot ----------
