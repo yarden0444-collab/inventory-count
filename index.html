@@ -137,7 +137,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   <div class="box">
     <b>1. טעינת הקבצים מהסופרים</b>
     <p class="meta" style="margin:4px 0 8px">אפשר לבחור כמה קבצים בבת אחת, ולטעון שוב כל יום. מכל טלפון נשמר רק הקובץ האחרון ששלח, כך ששליחה חוזרת או תיקון של הסופר לא נספרים פעמיים.</p>
-    <label class="btn y" style="margin:0;color:#111;font-size:16px">בחירת קבצים<input type="file" id="imp" accept=".csv,text/csv,text/plain" multiple hidden></label>
+    <label class="btn y" style="margin:0;color:#111;font-size:16px">בחירת קבצים<input type="file" id="imp" multiple hidden></label>
     <details style="margin-top:8px"><summary style="cursor:pointer;min-height:36px">קיבלת ספירה כהודעת טקסט בוואטסאפ? להדביק כאן</summary>
       <textarea id="pasteTxt" rows="4" style="width:100%;font:14px monospace;border:2px solid var(--con);border-radius:8px;padding:8px;margin-top:6px" placeholder="להדביק כאן את כל ההודעה…"></textarea>
       <button class="btn" id="pasteGo" style="margin-top:6px">טעינת הטקסט</button>
@@ -2803,7 +2803,7 @@ function load(){
 function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){storageOk=false;toast('אזהרה: הטלפון לא שומר נתונים. שלחו למשרד עכשיו.');return false}}
 function saveOff(){try{localStorage.setItem(K+'-office',JSON.stringify(OFF))}catch(e){toast('לא הצלחתי לשמור במחשב הזה')}}
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
-function ask(text,body=''){return new Promise(r=>{$('dlgTxt').textContent=text;$('dlgBody').innerHTML=body;const d=$('dlg');d.returnValue='';d.showModal();d.addEventListener('close',()=>r(d.returnValue==='ok'),{once:true})})}
+function ask(text,body=''){return new Promise(r=>{const d=$('dlg');if(d.open)d.close();$('dlgTxt').textContent=text;$('dlgBody').innerHTML=body;d.returnValue='';d.showModal();const h=()=>{if(d.open)return;d.removeEventListener('close',h);r(d.returnValue==='ok')};d.addEventListener('close',h)})}
 
 // ---------- context ----------
 $('wh').innerHTML=WHS.map(w=>`<option>${w}</option>`).join('');
@@ -2963,26 +2963,83 @@ $('send').onclick=async()=>{
 };
 
 // ---------- office: import ----------
-async function importTexts(items){
-  const msgs=[];
-  for(const {name,text} of items){const file={name};
-    const t0=text.replace(/^\ufeff/,''),st=t0.indexOf('מכשיר,');
-    const rows=parseCsv(st>0?t0.slice(st):t0),h=rows[0]||[];
-    if(h[0]!=='מכשיר'||h[5]!=='מק"ט'){msgs.push(`${file.name}: לא קובץ ספירה`);continue}
-    const groups={};
-    for(const r of rows.slice(1)){if(!r[2])continue;(groups[r[0]]=groups[r[0]]||{sent:+r[1]||0,rows:[]}).rows.push({id:r[2],wh:r[3],loc:r[4],sku:r[5],desc:r[6],qty:+r[7]||0,by:r[8],ts:+r[10]||0,known:r[11]!=='לא',type:r[12]==='כניסה'?'in':r[12]==='יציאה'?'out':r[12]==='הנחה במדף'?'shelf':'count',doc:r[13]||'',pending:r[14]==='לא',shelvedTs:/^\d+$/.test(r[14]||'')?+r[14]:0})}
-    for(const [dev,g] of Object.entries(groups)){
-      const cur=OFF.devices[dev];const by=[...new Set(g.rows.map(x=>x.by))].join(', ');
-      if(cur&&cur.sent>=g.sent){msgs.push(`${by}: הקובץ הזה כבר נטען או ישן יותר – דולג`);continue}
-      OFF.devices[dev]={sent:g.sent,by,rows:g.rows,file:file.name};
-      msgs.push(`${by}: ${cur?'עודכן לקובץ החדש':'נטען'} – ${g.rows.length} שורות`);
-    }
+// ---- generic readers ----
+async function unzip(buf){ // returns Map name->Uint8Array (only files we need)
+  const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('zip');const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const out=new Map(),dec=new TextDecoder();
+  for(let i=0;i<n;i++){const m=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+    const name=dec.decode(u.subarray(o+46,o+46+nl));o+=46+nl+xl+cl;
+    if(!/^xl\/(sharedStrings\.xml|worksheets\/sheet\d*\.xml|workbook\.xml)$/.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(ds,ds+cs);
+    if(m===0)out.set(name,raw);else{const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));out.set(name,new Uint8Array(await new Response(st).arrayBuffer()))}}
+  return out}
+async function readXlsx(buf){
+  const z=await unzip(buf),dec=new TextDecoder(),P=new DOMParser();
+  const ss=[];if(z.has('xl/sharedStrings.xml'))for(const si of P.parseFromString(dec.decode(z.get('xl/sharedStrings.xml')),'application/xml').getElementsByTagName('si'))ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+  const sheet=[...z.keys()].filter(k=>k.includes('worksheets/')).sort()[0];if(!sheet)return[];
+  const doc=P.parseFromString(dec.decode(z.get(sheet)),'application/xml'),rows=[];
+  const col=r=>{let c=0;for(const ch of r.replace(/\d+/g,''))c=c*26+ch.charCodeAt(0)-64;return c-1};
+  for(const row of doc.getElementsByTagName('row')){const arr=[];for(const c of row.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
+    let val=t==='s'?ss[+v?.textContent]:t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):(v?v.textContent:'');arr[col(c.getAttribute('r')||'A')]=val??''}
+    rows.push([...arr].map(x=>x??''))}
+  return rows}
+async function readAny(file){
+  const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+  if(u[0]===0x50&&u[1]===0x4b)return{rows:await readXlsx(buf),kind:'xlsx'};
+  if(u[0]===0xd0&&u[1]===0xcf)throw new Error('xls');
+  let text=new TextDecoder('utf-8').decode(buf);if(/\uFFFD/.test(text.slice(0,2000))){try{text=new TextDecoder('windows-1255').decode(buf)}catch(e){}}
+  return{text,kind:'text'}}
+const hdrIdx=(h,names)=>h.findIndex(c=>names.includes(String(c).trim().replace(/['"״׳]/g,'')));
+async function hashStr(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return(h>>>0).toString(36)+t.length}
+async function importItems(items){
+  const msgs=[],generic=[];
+  for(const it of items){
+    try{
+      let rows=it.rows;
+      if(!rows){const t0=it.text.replace(/^\ufeff/,''),st=t0.indexOf('מכשיר,');rows=parseCsv(st>0?t0.slice(st):t0)}
+      rows=rows.filter(r=>r.some(c=>String(c).trim()!==''));
+      const h=rows[0]||[];
+      if(h[0]==='מכשיר'&&h[5]==='מק"ט'){ // native worker file
+        const groups={};
+        for(const r of rows.slice(1)){if(!r[2])continue;(groups[r[0]]=groups[r[0]]||{sent:+r[1]||0,rows:[]}).rows.push({id:r[2],wh:r[3],loc:r[4],sku:r[5],desc:r[6],qty:+r[7]||0,by:r[8],ts:+r[10]||0,known:r[11]!=='לא',type:r[12]==='כניסה'?'in':r[12]==='יציאה'?'out':'count'})}
+        for(const [dev,g] of Object.entries(groups)){const cur=OFF.devices[dev],by=[...new Set(g.rows.map(x=>x.by))].join(', ');
+          if(cur&&cur.sent>=g.sent){msgs.push(`${by}: הקובץ "${it.name}" כבר נטען או ישן יותר – דולג`);continue}
+          OFF.devices[dev]={sent:g.sent,by,rows:g.rows,file:it.name};msgs.push(`${by}: ${cur?'עודכן לקובץ החדש':'נטען'} – ${g.rows.length} שורות`)}
+        continue}
+      // generic table: find header row with SKU + qty
+      let hi=-1,cS=-1,cQ=-1;
+      for(let i=0;i<Math.min(rows.length,15);i++){const s1=hdrIdx(rows[i],['מקט','מק ט']),q1=hdrIdx(rows[i],['כמות','כמות נספרה','כמות סופית','יתרה','כמות שנספרה']);if(s1>=0&&q1>=0){hi=i;cS=s1;cQ=q1;break}}
+      if(hi<0){msgs.push(`${it.name}: לא מצאתי עמודות "מק"ט" ו"כמות" – זה לא קובץ ספירה`);continue}
+      const H=rows[hi],cW=hdrIdx(H,['מחסן']),cD=hdrIdx(H,['תאור','תיאור','תאור מוצר']),cL=hdrIdx(H,['איתור','מדף','איתורים']),cB=hdrIdx(H,['סופר','סופרים']);
+      const data=rows.slice(hi+1).filter(r=>String(r[cS]||'').trim());
+      const fileWh=(it.name.match(new RegExp('('+WHS.join('|')+')','i'))||[])[1];
+      generic.push({it,data,cS,cQ,cW,cD,cL,cB,fileWh,by:cB>=0?[...new Set(data.map(r=>String(r[cB]||'').split('|')[0].trim()).filter(Boolean))].join(', '):''});
+    }catch(e){msgs.push(`${it.name}: ${String(e.message)==='xls'?'קובץ אקסל ישן (.xls) – לשמור אותו כ-.xlsx או CSV ולנסות שוב':'לא הצלחתי לקרוא את הקובץ'}`)}
+  }
+  if(generic.length){
+    const guess=generic.map(g=>g.by).find(Boolean)||'';
+    const ok=await ask(`${generic.length} קבצים לא נשלחו מכפתור "שליחה למשרד"`,`<p class="meta" style="margin-top:0">אפשר לטעון אותם. של איזה סופר הם? (קובץ חדש של אותו סופר עם אותו שם יחליף את הקודם, כדי שלא ייספר פעמיים)</p><label for="gWho">שם הסופר</label><input id="gWho" value="${esc(guess)}">${generic.some(g=>g.cW<0&&!g.fileWh)?`<label for="gWh" style="margin-top:8px">מחסן (בקובץ אין עמודת מחסן)</label><select id="gWh">${WHS.map(w=>`<option>${w}</option>`).join('')}</select>`:''}`);
+    if(ok){const who=($('gWho')?.value||'').trim()||'לא ידוע',dWh=$('gWh')?.value;
+      for(const g of generic){
+        const base=g.it.name.replace(/\.(csv|xlsx|txt)$/i,'').replace(/\s*\(\d+\)$/,'').replace(/-\d+$/,'');
+        const key='F|'+who+'|'+base,cur=OFF.devices[key],sent=g.it.mod||Date.now(),hsh=await hashStr(JSON.stringify(g.data));
+        if(cur&&(cur.hash===hsh)){msgs.push(`${g.it.name}: כבר נטען – דולג`);continue}
+        if(cur&&cur.sent>sent){msgs.push(`${g.it.name}: ישן יותר מקובץ שכבר נטען – דולג`);continue}
+        const rws=g.data.map((r,i)=>{const sku=String(r[g.cS]).trim().toUpperCase(),s=BY.get(sku);const wh=(g.cW>=0&&String(r[g.cW]).trim())||g.fileWh||dWh||'';
+          return{id:key+'#'+i,wh:WHS.find(w=>w.toLowerCase()===wh.toLowerCase())||wh,loc:g.cL>=0?String(r[g.cL]||'').split('|')[0].trim():'',sku,desc:(g.cD>=0&&String(r[g.cD]||''))||(s?s.d:''),qty:+String(r[g.cQ]).replace(/[^\d.\-]/g,'')||0,by:who,ts:sent,known:!!s,type:'count'}});
+        OFF.devices[key]={sent,by:who,rows:rws,file:g.it.name,hash:hsh};msgs.push(`${who}: ${cur?'עודכן':'נטען'} "${g.it.name}" – ${rws.length} שורות`)}
+    }else msgs.push(`${generic.length} קבצים לא נטענו (בוטל)`);
   }
   saveOff();renderSum();
-  await ask('תוצאות הטעינה',`<ul style="padding-inline-start:18px;margin:0">${msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`);
+  await ask('תוצאות הטעינה',`<ul style="padding-inline-start:18px;margin:0">${msgs.map(m=>`<li>${esc(m)}</li>`).join('')||'<li>לא נבחרו קבצים</li>'}</ul>`);
 }
-$('imp').addEventListener('change',async ev=>{const items=[];for(const f of ev.target.files)items.push({name:f.name,text:await f.text()});ev.target.value='';await importTexts(items)});
-$('pasteGo').onclick=async()=>{const t=$('pasteTxt').value.trim();if(!t){toast('אין טקסט');return}await importTexts([{name:'הודעת טקסט',text:t}]);$('pasteTxt').value=''};
+$('imp').addEventListener('change',async ev=>{const files=[...ev.target.files];ev.target.value='';const items=[];
+  for(const f of files){try{const r=await readAny(f);items.push({name:f.name,mod:f.lastModified,...r})}catch(e){items.push({name:f.name,mod:f.lastModified,text:'',err:e})}}
+  for(const it of items)if(it.err){it.text='';}
+  await importItems(items.map(it=>it.err&&String(it.err.message)==='xls'?{...it,rows:null,text:'',xls:1}:it).filter(it=>!it.xls).concat([]));
+  const xls=items.filter(it=>it.err&&String(it.err.message)==='xls');if(xls.length)await ask('קבצים שלא נטענו',`<p>${xls.map(x=>esc(x.name)).join('<br>')}</p><p class="meta">אלה קבצי אקסל ישנים (.xls). צריך לפתוח אותם באקסל ולשמור כ-.xlsx.</p>`);
+});
+$('pasteGo').onclick=async()=>{const t=$('pasteTxt').value.trim();if(!t){toast('אין טקסט');return}await importItems([{name:'הודעת טקסט',text:t,mod:Date.now()}]);$('pasteTxt').value=''};
 $('clrImp').onclick=async()=>{if(!(await mgrOk('מחיקת הקבצים שנטענו – רק למנהלת')))return;if(await ask('למחוק את כל הקבצים שנטענו במחשב הזה?','<p class="meta">הספירות בטלפונים של הסופרים לא נמחקות.</p>')){OFF={devices:{}};saveOff();renderSum()}};
 
 // ---------- office: summary ----------
