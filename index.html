@@ -178,8 +178,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 <div class="send" id="sendBar">
   <div class="in">
     <div class="meta" id="sendTxt"></div>
-    <button class="btn ghost" id="sendTxt2" style="min-height:48px;padding:8px 10px;font-size:14px">שליחה<br>כטקסט</button>
-    <button class="btn y" id="send">שליחה למשרד</button>
+        <button class="btn y" id="send">שליחה למשרד</button>
   </div>
 </div>
 
@@ -2937,38 +2936,26 @@ function makeXlsx(rows){
     ['xl/worksheets/sheet1.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${sd}</sheetData></worksheet>`]])}
 const XMIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
-async function deliver(name,rows,allowFallback){
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
+async function deliver(name,rows,isSend){
   const blob=makeXlsx(rows);
-  if(isMobile()&&navigator.share){
-    let f=null;try{f=new File([blob],name,{type:XMIME})}catch(e){}
-    try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}
-    catch(e){if(e&&e.name==='AbortError')return false}
-    if(allowFallback)return'fallback';
+  if(isMobile()&&navigator.share&&navigator.canShare){
+    const tries=[];try{tries.push(new File([blob],name,{type:XMIME}))}catch(e){}
+    try{tries.push(new File(['\ufeff'+toCsv(rows).replace(/^\ufeff/,'')],name.replace(/\.xlsx$/,'.csv'),{type:'text/csv'}))}catch(e){}
+    for(const f of tries){let can=false;try{can=navigator.canShare({files:[f]})}catch(e){}
+      if(!can)continue;
+      try{await navigator.share({files:[f]});return true}catch(e){if(e&&e.name==='AbortError')return false;break}}
   }
-  if(isMobile()&&allowFallback)return'fallback';
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+  download(blob,name);
+  if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-async function shareText(B){
-  const plain=B.csv.replace(/^\ufeff/,'');
-  if(navigator.share){try{await navigator.share({text:plain});markSent(B.now);return}catch(e){if(e&&e.name==='AbortError')return}}
-  await fallbackSend(B);
-}
-async function fallbackSend(B,errText){
-  const plain=B.csv.replace(/^\ufeff/,'');
-  const canFile=!!(navigator.share);
-  const body=`<p style="margin-top:0">חלון השיתוף לא נפתח${inApp()?' – כנראה הקישור פתוח בתוך אפליקציה (וואטסאפ / Claude). הכי טוב לפתוח אותו ב<b>ספארי</b> או ב<b>כרום</b>':''}.</p>${canFile?'<button type="button" class="btn y" id="fbShare" style="width:100%;margin-bottom:8px">שיתוף הקובץ (וואטסאפ / מייל)</button>':''}<button type="button" class="btn" id="fbCopy" style="width:100%">העתקה כטקסט – להדביק בוואטסאפ</button><p class="meta" id="fbMsg"></p>${errText?`<p class="meta">פרטים: ${esc(errText)}</p>`:''}`;
-  const p=ask('שליחה למשרד',body);
-  if(canFile)$('fbShare').onclick=async()=>{
-    try{let f=null;try{f=new File([makeXlsx(B.rows)],B.name,{type:XMIME})}catch(e){}
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else await navigator.share({text:plain});
-      markSent(B.now);$('fbMsg').textContent='נשלח ✓';}
-    catch(e){if(!(e&&e.name==='AbortError'))$('fbMsg').textContent='השיתוף לא עבד. נסו "העתקה כטקסט".'}};
-  $('fbCopy').onclick=async()=>{let ok=false;
-    try{await navigator.clipboard.writeText(plain);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=plain;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,plain.length);try{ok=document.execCommand('copy')}catch(_){}ta.remove()}
-    if(ok)markSent(B.now);
-    $('fbMsg').textContent=ok?'הועתק ✓ עכשיו לפתוח וואטסאפ, להדביק בהודעה למשרד ולשלוח.':'ההעתקה לא הצליחה. פתחו את הקישור בספארי או בכרום ונסו שוב.'};
-  return p;
+function downloadedHelp(B){
+  const android=/Android/i.test(navigator.userAgent);
+  const body=`<p style="margin-top:0">הקובץ <b dir="ltr">${esc(B.name)}</b> נשמר בטלפון${android?' בתיקיית <b>הורדות</b> (Downloads)':' (בקבצים / הורדות)'}.</p>
+  <p><b>לשלוח אותו בוואטסאפ:</b></p><ol style="padding-inline-start:20px;margin:0 0 8px"><li>פותחים את הצ'אט עם המשרד</li><li>לוחצים על 📎 (צירוף)</li><li>בוחרים <b>מסמך</b></li><li>בוחרים את הקובץ <span dir="ltr">${esc(B.name)}</span> ושולחים</li></ol>
+  <button type="button" class="btn ghost" id="dlAgain" style="width:100%">לא ירד? להוריד שוב</button>`;
+  const p=ask('הקובץ מוכן לשליחה',body);$('dlAgain').onclick=()=>download(makeXlsx(B.rows),B.name);return p;
 }
 function buildSend(){
   const who=$('who').value.trim(),now=Date.now(),d=new Date(now);
@@ -2977,19 +2964,16 @@ function buildSend(){
   return{now,who,rows:all,csv:toCsv([COLS,...rows]),name:`count_${S.device.slice(-5)}_${d.getDate()}-${d.getMonth()+1}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.xlsx`};
 }
 function markSent(now){S.lastSent=now;save();render()}
-$('sendTxt2').onclick=async()=>{try{
-  if(!$('who').value.trim()){await ask('צריך לרשום את השם שלך','<p class="meta" style="margin:0">רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב.</p>');return}
-  if(!S.entries.length){await ask('אין מה לשלוח','<p class="meta" style="margin:0">עוד לא נשמרו ספירות או תנועות בטלפון הזה.</p>');return}
-  await shareText(buildSend())}catch(e){toast('השליחה נכשלה')}};
+
 $('send').onclick=async()=>{
   try{
     if(!$('who').value.trim()){await ask('צריך לרשום את השם שלך','<p class="meta" style="margin:0">רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב על "שליחה למשרד".</p>');$('who').focus();return}
     if(!S.entries.length){await ask('אין מה לשלוח','<p class="meta" style="margin:0">עוד לא נשמרו ספירות או תנועות בטלפון הזה.</p>');return}
     const B=buildSend();
     let ok=await deliver(B.name,B.rows,true);
-    if(ok==='fallback'){await fallbackSend(B);return}
+    if(ok==='downloaded'){markSent(B.now);await downloadedHelp(B);return}
     if(ok){markSent(B.now);toast('נשלח ✓')}
-  }catch(err){try{await fallbackSend(buildSend(),String(err&&err.message||err))}catch(_){toast('השליחה נכשלה – נסו לפתוח את הקישור בספארי')}}
+  }catch(err){try{const B=buildSend();download(makeXlsx(B.rows),B.name);await downloadedHelp(B)}catch(_){toast('השליחה נכשלה – נסו לפתוח את הקישור בכרום או בספארי')}}
 };
 
 // ---------- office: import ----------
