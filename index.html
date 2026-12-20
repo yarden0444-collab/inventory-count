@@ -92,6 +92,11 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 
 <main>
 <section id="vCount">
+  <div id="wvBanner" class="box" style="background:#ffe600;color:#111" hidden>
+    <b>הקישור פתוח בתוך אפליקציה (למשל וואטסאפ).</b> כאן אי אפשר לשלוח קבצים. צריך לפתוח את הקישור ב<b>כרום</b>.
+    <div class="row" style="margin-top:8px"><a class="btn" id="openChrome" href="#">פתיחה בכרום</a></div>
+    <p class="meta" style="margin:6px 0 0;color:#333">שימו לב: ספירות שנשמרו בחלון הזה לא עוברות לכרום. אם כבר ספרתם כאן – לבקש מהמנהלת עזרה לפני שממשיכים.</p>
+  </div>
   <div id="mvBox" hidden>
     <p class="meta" style="margin:0 0 8px">כאן רושמים סחורה שנכנסה למחסן או יצאה ממנו בזמן תקופת הספירה, ולאיזה מדף. <b>לא</b> לרשום כאן ספירה.</p>
     <div class="io"><button data-t="in" aria-pressed="true">⬇ כניסה</button><button data-t="out" aria-pressed="false">⬆ יציאה</button></div>
@@ -2892,7 +2897,7 @@ function render(){
   $('log').innerHTML=html?html+'</ul>':(mode==='move'?'<p class="meta">עוד לא נרשמו תנועות. בוחרים כניסה או יציאה, מחפשים מק"ט ורושמים כמות.</p>':'<p class="meta">עוד לא נספר כלום. בוחרים מחסן ואיתור, מחפשים מק"ט ורושמים כמות.</p>');
   const unsent=S.entries.filter(e=>e.ts>S.lastSent||e.edited>S.lastSent).length;
   $('sendTxt').innerHTML=S.lastSent?`נשלח לאחרונה: ${esc(fmt(S.lastSent))}<br>${unsent?`<b>${unsent} שורות חדשות שעוד לא נשלחו</b>`:'הכל נשלח ✓'}`:(S.entries.length?`<b>${S.entries.length} שורות שעוד לא נשלחו</b>`:'אחרי הספירה שולחים מכאן למשרד');
-  $('hdr').textContent=storageOk?`${SKUS.length.toLocaleString('he-IL')} מק"טים`:'⚠ הטלפון לא שומר';
+  $('hdr').textContent=(storageOk?`${SKUS.length.toLocaleString('he-IL')} מק"טים`:'⚠ הטלפון לא שומר')+` · גרסה ${VER}`;
 }
 $('reset').onclick=async()=>{
   const unsent=S.entries.filter(e=>e.ts>S.lastSent||e.edited>S.lastSent).length;
@@ -2950,11 +2955,14 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
+const VER='15';
+const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
+const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
   const android=/Android/i.test(navigator.userAgent);
   const body=`<p style="margin-top:0">הקובץ <b dir="ltr">${esc(B.name)}</b> נשמר בטלפון${android?' בתיקיית <b>הורדות</b> (Downloads)':' (בקבצים / הורדות)'}.</p>
   <p><b>לשלוח אותו בוואטסאפ:</b></p><ol style="padding-inline-start:20px;margin:0 0 8px"><li>פותחים את הצ'אט עם המשרד</li><li>לוחצים על 📎 (צירוף)</li><li>בוחרים <b>מסמך</b></li><li>בוחרים את הקובץ <span dir="ltr">${esc(B.name)}</span> ושולחים</li></ol>
-  <button type="button" class="btn ghost" id="dlAgain" style="width:100%">לא ירד? להוריד שוב</button>`;
+  <button type="button" class="btn ghost" id="dlAgain" style="width:100%">לא ירד? להוריד שוב</button><p class="meta" style="margin:8px 0 0">${esc(diag())}</p>`;
   const p=ask('הקובץ מוכן לשליחה',body);$('dlAgain').onclick=()=>download(makeXlsx(B.rows),B.name);return p;
 }
 function buildSend(){
@@ -3134,6 +3142,7 @@ $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').rep
 
 // ---------- boot ----------
 load();initCtx();render();renderRes();
+if(isWebView()){$('wvBanner').hidden=false;$('openChrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}
 if(location.hash==='#office')tab('sum');else if(location.hash==='#move')tab('move');
 window.addEventListener('pageshow',()=>{render()});
 }
