@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מדריך – אפליקציית ספירת מלאי 2027</title>
+<style>
+:root{--y:#ffe600;--ink:#111;--mut:#555;--con:#e4e4df}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:#111;color:#fff;padding:28px 20px 22px}
+header h1{margin:0 0 6px;font-size:30px;line-height:1.15}
+header p{margin:0;color:#ccc}
+header a{color:var(--y);font-weight:700;word-break:break-all}
+main{max-width:720px;margin:0 auto;padding:8px 20px 40px}
+h2{font-size:23px;margin:34px 0 10px;padding-top:14px;border-top:4px solid var(--y)}
+h3{font-size:18px;margin:20px 0 6px}
+ol,ul{padding-inline-start:22px;margin:8px 0}
+li{margin:4px 0}
+.shot{display:block;margin:14px auto;border:1px solid var(--con);border-radius:14px;max-width:100%;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.phone{width:300px}
+figure{margin:0}
+figcaption{text-align:center;font-size:14px;color:var(--mut);margin-top:-6px}
+.note{background:#fff8c2;border-inline-start:6px solid var(--y);padding:10px 14px;border-radius:8px;margin:12px 0}
+.warn{background:#fde2dd;border-inline-start:6px solid #c62828;padding:10px 14px;border-radius:8px;margin:12px 0}
+.toc{background:#f3f3f0;border-radius:10px;padding:12px 16px;margin-top:18px}
+.toc a{color:inherit}
+b.k{background:var(--y);padding:0 6px;border-radius:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:start}
+.two .phone{width:100%;max-width:300px}
+@media print{header{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2{break-before:auto}figure,.note,.warn{break-inside:avoid}.toc{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך לאפליקציית ספירת המלאי 2027</h1>
+  <p>גאנסטיל · למנהל המחסן ולסופרים</p>
+  <p style="margin-top:10px">קישור לאפליקציה: <a href="https://yarden0444-collab.github.io/inventory-count/">yarden0444-collab.github.io/inventory-count</a></p>
+</header>
+<main>
+<div class="toc"><b>בקצרה:</b> כל סופר פותח את הקישור בטלפון, רושם שם, מחסן ומדף, מחפש מק"ט, רושם כמות ושומר. בסוף כל יום לוחץ <b class="k">שליחה למשרד</b> ושולח את הקובץ בוואטסאפ.
+<ol style="margin-top:8px"><li><a href="#open">פתיחת האפליקציה</a></li><li><a href="#count">ספירת פריט</a></li><li><a href="#mine">הספירות שלי – תיקון ומחיקה</a></li><li><a href="#move">כניסות ויציאות בזמן הספירה</a></li><li><a href="#send">שליחה למשרד</a></li><li><a href="#rules">כללי עבודה</a></li><li><a href="#office">מסך המשרד</a></li><li><a href="#help">תקלות נפוצות</a></li></ol></div>
+
+<h2 id="open">1. פתיחת האפליקציה</h2>
+<ol>
+  <li>פותחים את הקישור ב<b>כרום</b> (אנדרואיד) או ב<b>ספארי</b> (אייפון). <b>לא</b> בתוך וואטסאפ – שם אי אפשר לשלוח קבצים. אם בטעות נפתח בתוך וואטסאפ, יופיע פס צהוב עם כפתור "פתיחה בכרום".</li>
+  <li>מומלץ להוסיף למסך הבית: בכרום ⋮ ← "הוספה למסך הבית"; בספארי כפתור השיתוף ← "הוספה למסך הבית".</li>
+  <li>בפינה העליונה כתוב מספר הגרסה (למשל "גרסה 17"). כל הסופרים צריכים לראות את אותו מספר. אם לא – סוגרים את הדף ופותחים את הקישור מחדש.</li>
+</ol>
+<div class="note">לא צריך חשבון ולא סיסמה. הספירות נשמרות בטלפון עצמו, גם אחרי סגירה ולאורך כמה ימים.</div>
+
+<h2 id="count">2. ספירת פריט</h2>
+<h3>שלב א – פרטים קבועים</h3>
+<p>למעלה ממלאים פעם אחת: <b>שם הסופר</b>, <b>מחסן</b> ו<b>איתור / מדף</b>. כשעוברים למדף אחר – מעדכנים את האיתור.</p>
+<figure><img class="shot phone" src="1_start.jpg" alt="מסך הספירה"><figcaption>מסך הספירה: שם, מחסן, מדף ושורת החיפוש</figcaption></figure>
+<h3>שלב ב – חיפוש מק"ט</h3>
+<p>מקלידים כמה ספרות מהמק"ט (אפשר בלי מקפים, למשל <b>12680</b> במקום 126-80) או מילה מהתאור, ובוחרים מהרשימה.</p>
+<div class="two">
+<figure><img class="shot phone" src="2_search.jpg" alt="תוצאות חיפוש"><figcaption>תג צהוב "כבר נספר" = הפריט כבר נספר בטלפון הזה</figcaption></figure>
+<figure><img class="shot phone" src="3_qty.jpg" alt="רישום כמות"><figcaption>רושמים כמות (או + / −) ולוחצים "שמירה"</figcaption></figure>
+</div>
+<h3>שלב ג – כמות ושמירה</h3>
+<ul>
+  <li>רושמים את הכמות ולוחצים <b>שמירה</b>. החיפוש מתנקה – ממשיכים לפריט הבא.</li>
+  <li>אם הפריט כבר נספר, מופיעה אזהרה עם הכמות והמדף הקודמים. אם זו <b>אותה סחורה</b> – לא שומרים שוב. אם זה <b>מדף אחר</b> – שומרים, והכמויות יתחברו.</li>
+  <li>מק"ט שלא נמצא ברשימה: לוחצים "לרשום בכל זאת". הוא יסומן במשרד לבדיקה.</li>
+</ul>
+
+<h2 id="mine">3. הספירות שלי – תיקון ומחיקה</h2>
+<figure><img class="shot phone" src="4_log.jpg" alt="רשימת הספירות"><figcaption>רשימת הספירות לפי ימים. "לא נשלח" = עוד לא נשלח למשרד</figcaption></figure>
+<ul>
+  <li><b>תיקון כמות:</b> לוחצים על המספר ומקלידים כמות נכונה.</li>
+  <li><b>מחיקת שורה:</b> "מחיקה" ← אישור. רק לשורה שנרשמה בטעות.</li>
+  <li><b>איפוס כל הספירות</b> בטלפון אפשרי רק עם קוד מנהלת.</li>
+</ul>
+
+<h2 id="move">4. כניסות ויציאות בזמן הספירה</h2>
+<p>אם בתקופת הספירה נכנסה או יצאה סחורה – רושמים אותה בלשונית <b>כניסות / יציאות</b> (המסך נצבע בכחול כדי לא להתבלבל עם הספירה).</p>
+<figure><img class="shot phone" src="5_move.jpg" alt="כניסות ויציאות"><figcaption>בוחרים כניסה או יציאה, מדף, מק"ט וכמות ← "שמירת תנועה"</figcaption></figure>
+<ul>
+  <li>תמיד לרשום <b>לאיזה מדף</b> נכנסה הסחורה או מאיזה מדף יצאה.</li>
+  <li>האפליקציה מחשבת לבד: תנועה <b>אחרי</b> שהמדף נספר מתקנת את הכמות; תנועה <b>לפני</b> שהמדף נספר כבר כלולה בספירה.</li>
+  <li>כל תנועה צריכה להיקלט גם בפריוריטי כרגיל.</li>
+</ul>
+
+<h2 id="send">5. שליחה למשרד</h2>
+<ol>
+  <li>בסוף כל יום לוחצים על הכפתור הצהוב <b class="k">שליחה למשרד</b> (בתחתית המסך).</li>
+  <li>נפתח חלון שיתוף ← בוחרים <b>וואטסאפ</b> ← הצ'אט עם המשרד ← שליחה.</li>
+  <li>אם לא נפתח חלון שיתוף (קורה באנדרואיד), הקובץ יורד לטלפון ונפתחות הוראות: בוואטסאפ לוחצים 📎 ← <b>מסמך</b> ← בוחרים את הקובץ שמתחיל ב-<span dir="ltr">count_</span>.</li>
+</ol>
+<figure><img class="shot phone" src="6_send.jpg" alt="הוראות שליחה"><figcaption>החלון שמופיע כשהקובץ ירד לטלפון</figcaption></figure>
+<div class="note">אפשר לשלוח כמה פעמים – כל קובץ חדש מחליף את הקודם במשרד, ושום דבר לא נספר פעמיים. בכל שליחה נשלחת כל הספירה של הטלפון.</div>
+<div class="warn">לא להשתמש בכפתורי ההורדה שבלשונית "משרד" כדי לשלוח – הם מיועדים למשרד בלבד.</div>
+
+<h2 id="rules">6. כללי עבודה</h2>
+<ol>
+  <li><b>אזור לכל סופר.</b> מחלקים מחסנים / שורות מדפים מראש, כדי ששני סופרים לא יספרו את אותו מדף.</li>
+  <li><b>איתור בכל מדף.</b> לפני שמתחילים מדף חדש – מעדכנים את שדה "איתור / מדף".</li>
+  <li><b>לא סופרים פעמיים.</b> שמים לב לתג "כבר נספר".</li>
+  <li><b>שולחים כל יום</b> בסוף העבודה, גם אם הספירה לא הסתיימה.</li>
+  <li><b>תנועות:</b> כל כניסה/יציאה בזמן הספירה – לרשום בלשונית כניסות / יציאות, עם המדף.</li>
+  <li><b>לא למחוק נתוני דפדפן</b> בטלפון עד שהספירה הסתיימה ונשלחה.</li>
+</ol>
+
+<h2 id="office">7. מסך המשרד</h2>
+<p>במחשב פותחים את הקישור ועוברים ללשונית <b>משרד</b>.</p>
+<figure><img class="shot" src="7_office.jpg" alt="מסך המשרד"><figcaption>טעינת קבצים, סיכום לפי מחסן, ומה עוד לא נספר</figcaption></figure>
+<ol>
+  <li><b>בחירת קבצים</b> – בוחרים את כל הקבצים שהסופרים שלחו (אפשר כמה ביחד). מטבלת "סופר / שורות / נשלח" רואים ממי התקבל מה.</li>
+  <li><b>לפריוריטי</b> – טבלה אחת: מחסן, מק"ט, תאור, כמות – אחרי חיבור כל השורות ותיקון לפי כניסות ויציאות.</li>
+  <li><b>לבדיקה</b> – פריטים שכדאי לבדוק, עם הסיבה (נספר ע"י 2 סופרים, ב-2 איתורים, אותו סופר ספר פעמיים באותו איתור, לא ברשימה, תנועה ביום הספירה).</li>
+  <li><b>לא נספרו</b> – מק"טים שאף אחד עוד לא ספר. בסוף הספירה – לעבור על הרשימה הזו.</li>
+  <li><b>הורדה לאקסל</b> – מוריד את הטבלה שמוצגת (אפשר לסנן לפי מחסן) כדי להעתיק לפריוריטי.</li>
+</ol>
+<figure><img class="shot" src="8_check.jpg" alt="לבדיקה"><figcaption>לשונית "לבדיקה": למה לבדוק, מי ספר ובאילו מדפים</figcaption></figure>
+<figure><img class="shot" src="9_pri.jpg" alt="לפריוריטי"><figcaption>לשונית "לפריוריטי" לפי מחסן, עם הסיבות לבדיקה ליד המק"ט</figcaption></figure>
+<p style="font-size:14px;color:#555">הנתונים בתמונות הם דוגמה בלבד.</p>
+
+<h2 id="help">8. תקלות נפוצות</h2>
+<ul>
+  <li><b>לוחצים "שליחה למשרד" ולא קורה כלום</b> – לבדוק שרשום שם סופר ושיש ספירות; לוודא שהקישור פתוח בכרום/ספארי ולא בתוך וואטסאפ; לסגור ולפתוח מחדש.</li>
+  <li><b>מספר הגרסה שונה מאצל אחרים</b> – לסגור את הלשונית לגמרי ולפתוח את הקישור שוב.</li>
+  <li><b>מק"ט לא נמצא</b> – לנסות פחות ספרות או מילה מהתאור; אם עדיין לא נמצא – "לרשום בכל זאת" ולסמן למשרד.</li>
+  <li><b>משהו אחר</b> – לצלם את המסך ולשלוח למשרד.</li>
+</ul>
+</main>
+</body>
+</html>
