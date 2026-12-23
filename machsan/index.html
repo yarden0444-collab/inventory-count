@@ -3623,6 +3623,13 @@ $('wh').innerHTML=WHS.map(w=>`<option value="${w}">${w}${WHN[w]?' – '+WHN[w]:'
 function initCtx(){for(const id of ['who','wh','loc']){if(S.ctx[id])$(id).value=S.ctx[id];$(id).addEventListener('change',()=>{S.ctx[id]=$(id).value.trim();save();render()})}}
 
 // ---------- online sync ----------
+const TX=v=>v===''||v==null?'':"'"+String(v); // keep as text in Google Sheets (no date conversion)
+const MON={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function fixDate(v){v=String(v??'');const m=v.match(/^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\w{3}) (\d{2}) (-?\d{1,6}) \d\d:\d\d:\d\d GMT/);if(!m)return{v,ok:true};
+  const y=String(+m[3]),mo=MON[m[1]],d=+m[2],p=n=>String(n).padStart(2,'0');
+  const c=[...new Set([`${y}-${p(mo)}-${p(d)}`,`${y}-${mo}-${d}`,`${p(d)}-${p(mo)}-${y}`,`${p(mo)}-${p(d)}-${y}`,`${d}-${mo}-${y}`,`${y}/${p(mo)}/${p(d)}`])];
+  const hit=c.filter(k=>BY.get(k));return hit.length===1?{v:hit[0],ok:true}:{v:hit.length?hit[0]:c[0],ok:false}}
+
 const unsynced=()=>S.entries.filter(e=>!e.syncedAt||(e.edited||0)>e.syncedAt);
 function syncLabel(){const n=unsynced().length+(S.delQ||[]).length;return n?`☁ ${n} ממתינות לאינטרנט`:'☁ הכל באונליין ✓'}
 let syncing=false;
@@ -3630,7 +3637,7 @@ async function syncNow(){
   if(!SYNC||syncing||!S.entries&&!S.delQ)return;const list=unsynced(),dq=S.delQ||[];if(!list.length&&!dq.length)return;
   if(navigator.onLine===false)return;syncing=true;
   try{const batch=[...dq.slice(0,100),...list.slice(0,300)],t=Date.now();
-    const rows=batch.map(e=>({id:e.id,ts:e.ts,by:e.by,wh:e.wh,loc:e.loc,sku:e.sku,desc:e.desc,qty:e.qty,type:e.type,doc:e.doc||'',del:!!e.del}));
+    const rows=batch.map(e=>({id:e.id,ts:e.ts,by:TX(e.by),wh:TX(e.wh),loc:TX(e.loc),sku:TX(e.sku),desc:TX(e.desc),qty:e.qty,type:e.type,doc:TX(e.doc),del:!!e.del}));
     const r=await fetch(SYNC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({device:S.device,rows})});
     const j=await r.json();if(!j.ok)throw new Error(j.err||'sync');
     const sentDel=new Set(batch.filter(x=>x.del).map(x=>x.id+'|'+x.ts));S.delQ=(S.delQ||[]).filter(x=>!sentDel.has(x.id+'|'+x.ts));
@@ -3642,7 +3649,7 @@ window.__sync=syncNow;
 if(SYNC){addEventListener('online',syncNow);setInterval(syncNow,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()})}
 let LIVE=null,liveT=null;
 async function liveFetch(){try{const r=await fetch(SYNC+(SYNC.includes('?')?'&':'?')+'t='+Date.now());const j=await r.json();if(!j.ok)throw 0;
-    LIVE={at:Date.now(),rows:j.rows.map(x=>({...x,known:!!BY.get(x.sku),by:x.by||'?'}))};
+    LIVE={at:Date.now(),rows:j.rows.map(x=>{const f=fixDate(x.sku),l=fixDate(x.loc);const o={...x,sku:f.v,loc:l.v,by:x.by||'?'};o.known=!!BY.get(o.sku);if(!f.ok)o.desc='⚠ מק"ט השתבש בגיליון – יתוקן כשהטלפון ישלח שוב · '+(x.desc||'');return o})};
     {const nd=LIVE.rows.filter(x=>x.del).length;$('delTab').hidden=!nd&&sumView!=='del';$('delTab').textContent=`נמחקו (${nd})`}
     $('liveTxt').innerHTML=`עודכן ב-${new Date().toLocaleTimeString('he-IL')} · ${LIVE.rows.filter(x=>!x.del).length} שורות מ-${new Set(LIVE.rows.map(x=>x.by)).size} סופרים`;renderSum()}
   catch(e){$('liveTxt').innerHTML='<span style="color:var(--red)">אין חיבור לשרת – מנסה שוב בעוד 20 שניות</span>'}}
@@ -3650,7 +3657,7 @@ function liveOn(on){clearInterval(liveT);liveT=null;if(on){liveFetch();liveT=set
   $('liveBtn').textContent=on?'הפסקת מעקב אונליין':'הפעלת מעקב אונליין';try{localStorage.setItem(K+'-live',on?'1':'')}catch(e){}if(!on){$('liveTxt').textContent='';renderSum()}}
 $('tbl').addEventListener('click',async e=>{const b=e.target.closest('button[data-restore]');if(!b||!LIVE)return;const x=LIVE.rows.find(r=>r.id===b.dataset.restore);if(!x)return;
   if(!(await ask(`לשחזר את ${x.sku} × ${x.qty}?`,`<p class="meta" style="margin:0">${esc(x.by)} · ${esc(x.wh)} ${esc(x.loc)} · ${esc(fmt(x.ts))}<br>השורה תחזור לספירה ולטבלת הפריוריטי.</p>`)))return;
-  b.disabled=true;try{const r=await fetch(SYNC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({device:x.dev||'',rows:[{id:x.id,ts:x.ts,by:x.by,wh:x.wh,loc:x.loc,sku:x.sku,desc:x.desc,qty:x.qty,type:x.type,doc:x.doc||'',del:false}]})});const j=await r.json();if(!j.ok)throw 0;toast('שוחזר ✓');await liveFetch()}catch(err){b.disabled=false;toast('השחזור נכשל – בדקו חיבור לאינטרנט')}});
+  b.disabled=true;try{const r=await fetch(SYNC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({device:x.dev||'',rows:[{id:x.id,ts:x.ts,by:TX(x.by),wh:TX(x.wh),loc:TX(x.loc),sku:TX(x.sku),desc:TX(x.desc),qty:x.qty,type:x.type,doc:TX(x.doc),del:false}]})});const j=await r.json();if(!j.ok)throw 0;toast('שוחזר ✓');await liveFetch()}catch(err){b.disabled=false;toast('השחזור נכשל – בדקו חיבור לאינטרנט')}});
 if(SYNC){$('liveBox').hidden=false;
   $('sendBar').hidden=true;$('bkBox').hidden=false;$('bkOff').hidden=false;$('bkOffIn').appendChild($('filesBox'));{const h=[...document.querySelectorAll('#vSum h2')].find(x=>x.textContent.includes('איפוס במחשב'));if(h){$('bkOffIn').appendChild(h);$('bkOffIn').appendChild($('clrImp'))}}
   document.querySelector('#vCount > p.meta').textContent='הספירות נשמרות בטלפון ועולות לבד למשרד, בלי לשלוח כלום. איפוס כל הספירות נעשה רק ע"י המנהלת עם קוד. שורה בודדת שנרשמה בטעות אפשר למחוק או לתקן ברשימה.';
@@ -3879,7 +3886,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='28';
+const VER='29';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -4068,7 +4075,7 @@ $('dl').onclick=()=>{deliver(`priority_2027_${sumWh||'all'}_${new Date().getDate
 $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('הועתק – להדביק באקסל')}catch(e){toast('ההעתקה לא הצליחה, השתמשו בהורדה')}};
 
 // ---------- boot ----------
-load();initCtx();render();renderRes();
+load();if(SYNC&&!S.resentV29){for(const e of S.entries)e.syncedAt=0;S.resentV29=1;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}initCtx();render();renderRes();
 if(SYNC){setTimeout(syncNow,1000)}
 if(isWebView()){$('wvBanner').hidden=false;$('openChrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}
 if(!KEEPER){document.querySelector('header nav').hidden=true;document.querySelector('h1 span').textContent='ספירת מלאי 2027 – ספירה'}else document.querySelector('h1 span').textContent='ספירת מלאי 2027 – מחסנאי';
