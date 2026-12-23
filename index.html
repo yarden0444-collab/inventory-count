@@ -156,7 +156,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   <div class="box" id="liveBox" hidden style="border:3px solid #1b6e3a">
     <b>מעקב אונליין</b>
     <p class="meta" style="margin:4px 0 8px">כל שמירה בטלפון של סופר (כשיש לו אינטרנט) מופיעה כאן לבד, בלי לטעון קבצים. המסך מתעדכן כל 20 שניות.</p>
-    <button class="btn" id="liveBtn" style="background:#1b6e3a">הפעלת מעקב אונליין</button>
+    <button class="btn" id="liveBtn" hidden></button>
     <div class="meta" id="liveTxt" style="margin-top:6px"></div>
   </div>
   <div class="box" id="filesBox">
@@ -3646,7 +3646,7 @@ async function liveFetch(){try{const r=await fetch(SYNC+(SYNC.includes('?')?'&':
   catch(e){$('liveTxt').innerHTML='<span style="color:var(--red)">אין חיבור לשרת – מנסה שוב בעוד 20 שניות</span>'}}
 function liveOn(on){clearInterval(liveT);liveT=null;if(on){liveFetch();liveT=setInterval(liveFetch,20000)}else LIVE=null;
   $('liveBtn').textContent=on?'הפסקת מעקב אונליין':'הפעלת מעקב אונליין';try{localStorage.setItem(K+'-live',on?'1':'')}catch(e){}if(!on){$('liveTxt').textContent='';renderSum()}}
-if(SYNC){$('liveBox').hidden=false;$('liveBtn').onclick=()=>liveOn(!liveT);
+if(SYNC){$('liveBox').hidden=false;
   $('sendBar').hidden=true;$('bkBox').hidden=false;$('bkOff').hidden=false;$('bkOffIn').appendChild($('filesBox'));{const h=[...document.querySelectorAll('#vSum h2')].find(x=>x.textContent.includes('איפוס במחשב'));if(h){$('bkOffIn').appendChild(h);$('bkOffIn').appendChild($('clrImp'))}}
   document.querySelector('#vCount > p.meta').textContent='הספירות נשמרות בטלפון ועולות לבד למשרד, בלי לשלוח כלום. איפוס כל הספירות נעשה רק ע"י המנהלת עם קוד. שורה בודדת שנרשמה בטעות אפשר למחוק או לתקן ברשימה.';
   document.querySelector('#liveBox b').textContent='מעקב אונליין – מתעדכן לבד'}
@@ -3659,7 +3659,7 @@ function tab(v){if(!KEEPER)v='count';const sum=v==='sum';mode=v==='move'?'move':
   const mv=v==='move';document.body.classList.toggle('mv',mv);$('mvBox').hidden=!mv;$('docBox').hidden=true;
   $('logTitle').textContent=mv?'התנועות שרשמתי':'הספירות שלי';
   selected=null;$('sel').hidden=true;$('save').textContent=mv?'שמירת תנועה':'שמירה';setKindUi();
-  if(sum){if(SYNC&&!liveT&&localStorage.getItem(K+'-live')!=='')liveOn(true);renderSum()}else{render();renderRes()}
+  if(sum){if(SYNC&&!liveT)liveOn(true);renderSum()}else{render();renderRes()}
   location.hash=sum?'office':mv?'move':''}
 $('tCount').onclick=()=>tab('count');$('tMove').onclick=()=>tab('move');$('tSum').onclick=()=>tab('sum');
 document.querySelector('.io').onclick=e=>{const b=e.target.closest('button');if(!b)return;ioType=b.dataset.t;for(const x of document.querySelectorAll('.io button'))x.setAttribute('aria-pressed',x===b);};
@@ -3874,7 +3874,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='26';
+const VER='27';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
