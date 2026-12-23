@@ -151,6 +151,12 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 </section>
 
 <section id="vSum" hidden>
+  <div class="box" id="liveBox" hidden style="border:3px solid #1b6e3a">
+    <b>מעקב אונליין</b>
+    <p class="meta" style="margin:4px 0 8px">כל שמירה בטלפון של סופר (כשיש לו אינטרנט) מופיעה כאן לבד, בלי לטעון קבצים. המסך מתעדכן כל 20 שניות.</p>
+    <button class="btn" id="liveBtn" style="background:#1b6e3a">הפעלת מעקב אונליין</button>
+    <div class="meta" id="liveTxt" style="margin-top:6px"></div>
+  </div>
   <div class="box">
     <b>1. טעינת הקבצים מהסופרים</b>
     <p class="meta" style="margin:4px 0 8px">אפשר לבחור כמה קבצים בבת אחת, ולטעון שוב כל יום. מכל טלפון נשמר רק הקובץ האחרון ששלח, כך ששליחה חוזרת או תיקון של הסופר לא נספרים פעמיים.</p>
@@ -3574,6 +3580,7 @@ const norm=s=>String(s||'').toUpperCase().replace(/[^0-9A-Z\u0590-\u05FF]/g,'');
 const WHS=["Main", "JS01", "MR", "BR", "YA4", "PUS", "YAOF", "JSFG", "Outl", "TIER", "WF12", "WFOF", "YA12"];
 const WHN={"BR": "מחסן פרופילים האופה", "JS01": "פריטי עיבוד פח האופה בלבד", "JSFG": "מחסן תוצ\"ג נגררים", "Main": "מחסן ראשי", "MR": "מחסן חומג פחים ופלטות", "Outl": "חנות המפעל", "PUS": "מחסן ארה\"ב", "TIER": "מחסן סרנים וצמיגים 12 דונם", "WF12": "מחסן רצפת ייצור 12 דונם", "WFOF": "מחסן רצפת ייצור האופה 22", "YA12": "מחסן חצר 12 דונם", "YA4": "מחסן חצר 4 דונם", "YAOF": "מחסן חצר האופה 22"};
 const K='gs-count-2027-v3';
+const SYNC='https://script.google.com/macros/s/AKfycbxw3Om8xjcnmwZK-HIIoNlNj8IqyxmzoPJHpeGEkmTzkGv2jdoKEbP26ZNHuYhEC_wb/exec'.startsWith('https://')?'https://script.google.com/macros/s/AKfycbxw3Om8xjcnmwZK-HIIoNlNj8IqyxmzoPJHpeGEkmTzkGv2jdoKEbP26ZNHuYhEC_wb/exec':'';
 const MGR='a819900f3ef98a68b5c73abcbadbc9506d2f949eb6da9589d965c58e61588dff';
 function sha256(m){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 const b=[...new TextEncoder().encode(m)],l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(i*8))&255);
@@ -3601,7 +3608,7 @@ function load(){
   if(!S.device){S.device='D'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     save()}
 }
-function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){storageOk=false;toast('אזהרה: הטלפון לא שומר נתונים. שלחו למשרד עכשיו.');return false}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S));setTimeout(()=>window.__sync&&window.__sync(),1500);return true}catch(e){storageOk=false;toast('אזהרה: הטלפון לא שומר נתונים. שלחו למשרד עכשיו.');return false}}
 function saveOff(){try{localStorage.setItem(K+'-office',JSON.stringify(OFF))}catch(e){toast('לא הצלחתי לשמור במחשב הזה')}}
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 function ask(text,body='',labels){return new Promise(r=>{const d=$('dlg');if(d.open)d.close();$('dlgOk').textContent=labels?labels[0]:'אישור';d.querySelector('button[value=cancel]').textContent=labels?labels[1]:'ביטול';$('dlgTxt').textContent=text;$('dlgBody').innerHTML=body;d.returnValue='';d.showModal();const h=()=>{if(d.open)return;d.removeEventListener('close',h);r(d.returnValue==='ok')};d.addEventListener('close',h)})}
@@ -3609,6 +3616,33 @@ function ask(text,body='',labels){return new Promise(r=>{const d=$('dlg');if(d.o
 // ---------- context ----------
 $('wh').innerHTML=WHS.map(w=>`<option value="${w}">${w}${WHN[w]?' – '+WHN[w]:''}</option>`).join('');
 function initCtx(){for(const id of ['who','wh','loc']){if(S.ctx[id])$(id).value=S.ctx[id];$(id).addEventListener('change',()=>{S.ctx[id]=$(id).value.trim();save();render()})}}
+
+// ---------- online sync ----------
+const unsynced=()=>S.entries.filter(e=>!e.syncedAt||(e.edited||0)>e.syncedAt);
+function syncLabel(){const n=unsynced().length+(S.delQ||[]).length;return n?`☁ ${n} ממתינות לאינטרנט`:'☁ הכל באונליין ✓'}
+let syncing=false;
+async function syncNow(){
+  if(!SYNC||syncing||!S.entries&&!S.delQ)return;const list=unsynced(),dq=S.delQ||[];if(!list.length&&!dq.length)return;
+  if(navigator.onLine===false)return;syncing=true;
+  try{const batch=[...dq.slice(0,100),...list.slice(0,300)],t=Date.now();
+    const rows=batch.map(e=>({id:e.id,ts:e.ts,by:e.by,wh:e.wh,loc:e.loc,sku:e.sku,desc:e.desc,qty:e.qty,type:e.type,doc:e.doc||'',del:!!e.del}));
+    const r=await fetch(SYNC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({device:S.device,rows})});
+    const j=await r.json();if(!j.ok)throw new Error(j.err||'sync');
+    const sentDel=new Set(batch.filter(x=>x.del).map(x=>x.id+'|'+x.ts));S.delQ=(S.delQ||[]).filter(x=>!sentDel.has(x.id+'|'+x.ts));
+    const sent=new Set(batch.filter(x=>!x.del).map(x=>x.id));for(const e of S.entries)if(sent.has(e.id))e.syncedAt=t;
+    localStorage.setItem(K,JSON.stringify(S));
+  }catch(e){}finally{syncing=false;if(mode!=='sum')render();else $('hdr').textContent=$('hdr').textContent.replace(/ · ☁.*$/,'')+` · ${syncLabel()}`}
+  if(unsynced().length+(S.delQ||[]).length&&!syncing)setTimeout(syncNow,unsynced().length>300?500:30000)}
+window.__sync=syncNow;
+if(SYNC){addEventListener('online',syncNow);setInterval(syncNow,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()})}
+let LIVE=null,liveT=null;
+async function liveFetch(){try{const r=await fetch(SYNC+(SYNC.includes('?')?'&':'?')+'t='+Date.now());const j=await r.json();if(!j.ok)throw 0;
+    LIVE={at:Date.now(),rows:j.rows.map(x=>({...x,known:!!BY.get(x.sku),by:x.by||'?'}))};
+    $('liveTxt').innerHTML=`עודכן ב-${new Date().toLocaleTimeString('he-IL')} · ${LIVE.rows.filter(x=>!x.del).length} שורות מ-${new Set(LIVE.rows.map(x=>x.by)).size} סופרים`;renderSum()}
+  catch(e){$('liveTxt').innerHTML='<span style="color:var(--red)">אין חיבור לשרת – מנסה שוב בעוד 20 שניות</span>'}}
+function liveOn(on){clearInterval(liveT);liveT=null;if(on){liveFetch();liveT=setInterval(liveFetch,20000)}else LIVE=null;
+  $('liveBtn').textContent=on?'הפסקת מעקב אונליין':'הפעלת מעקב אונליין';try{localStorage.setItem(K+'-live',on?'1':'')}catch(e){}if(!on){$('liveTxt').textContent='';renderSum()}}
+if(SYNC){$('liveBox').hidden=false;$('liveBtn').onclick=()=>liveOn(!liveT)}
 
 // ---------- tabs ----------
 let mode='count',ioType='in',kind='sku';
@@ -3618,7 +3652,7 @@ function tab(v){const sum=v==='sum';mode=v==='move'?'move':'count';
   const mv=v==='move';document.body.classList.toggle('mv',mv);$('mvBox').hidden=!mv;$('docBox').hidden=true;
   $('logTitle').textContent=mv?'התנועות שרשמתי':'הספירות שלי';
   selected=null;$('sel').hidden=true;$('save').textContent=mv?'שמירת תנועה':'שמירה';setKindUi();
-  if(sum)renderSum();else{render();renderRes()}
+  if(sum){if(SYNC&&!liveT&&localStorage.getItem(K+'-live')!=='')liveOn(true);renderSum()}else{render();renderRes()}
   location.hash=sum?'office':mv?'move':''}
 $('tCount').onclick=()=>tab('count');$('tMove').onclick=()=>tab('move');$('tSum').onclick=()=>tab('sum');
 document.querySelector('.io').onclick=e=>{const b=e.target.closest('button');if(!b)return;ioType=b.dataset.t;for(const x of document.querySelectorAll('.io button'))x.setAttribute('aria-pressed',x===b);};
@@ -3733,12 +3767,12 @@ $('save').onclick=async()=>{
 $('log').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.kit){const g=S.entries.filter(x=>x.kit===b.dataset.kit);if(!g.length)return;const k0=g[0];
-    if(b.dataset.act==='kdel'){if(await ask(`למחוק את הקיט ${k0.kitName} ×${k0.kitN}?`,`<p class="meta">יימחקו כל ${g.length} המק"טים של הקיט מהתנועות.</p>`)){S.entries=S.entries.filter(x=>x.kit!==k0.kit);save();render()}}
+    if(b.dataset.act==='kdel'){if(await ask(`למחוק את הקיט ${k0.kitName} ×${k0.kitN}?`,`<p class="meta">יימחקו כל ${g.length} המק"טים של הקיט מהתנועות.</p>`)){S.delQ=(S.delQ||[]).concat(g.map(x=>({...x,del:true})));S.entries=S.entries.filter(x=>x.kit!==k0.kit);save();render()}}
     if(b.dataset.act==='kedit'){if(await ask(`תיקון מספר קיטים – ${k0.kitName}`,`<input id="eq" type="number" inputmode="decimal" min="0" step="any" value="${esc(k0.kitN)}" style="font-size:24px;text-align:center">`)){
       const v=+$('eq').value;if(v>0){const now=Date.now();for(const x of g){x.kitN=v;x.qty=x.kitPer*v;x.doc=`קיט: ${x.kitName} ×${v}`+(x.swapFrom?` (במקום ${x.swapFrom})`:'');x.edited=now}save();render();toast('עודכן')}}}
     return}
   const it=S.entries.find(x=>x.id===b.dataset.id);if(!it)return;
-  if(b.dataset.act==='del'){if(await ask(`למחוק את ${it.sku} (${it.qty})?`)){S.entries=S.entries.filter(x=>x!==it);save();render();renderRes()}}
+  if(b.dataset.act==='del'){if(await ask(`למחוק את ${it.sku} (${it.qty})?`)){S.delQ=(S.delQ||[]).concat([{...it,del:true}]);S.entries=S.entries.filter(x=>x!==it);save();render();renderRes()}}
   if(b.dataset.act==='shelve'){const now=Date.now();S.entries.push({id:S.device+'-'+now.toString(36)+'s',wh:it.wh,loc:'',type:'shelf',doc:'מתוך '+(it.doc||'כניסה'),sku:it.sku,desc:it.desc,qty:it.qty,by:$('who').value.trim()||it.by,ts:now,known:it.known});it.shelfDone=true;it.edited=now;save();render();toast('נרשם שהונח במדף');return}
   if(b.dataset.act==='edit'){
     const same=S.entries.filter(x=>x!==it&&!x.kit&&isMove(x)===isMove(it)&&x.wh===it.wh&&(x.loc||'')===(it.loc||''));
@@ -3767,8 +3801,9 @@ function render(){
   }
   $('log').innerHTML=html?html+'</ul>':(mode==='move'?'<p class="meta">עוד לא נרשמו תנועות. בוחרים כניסה או יציאה, מחפשים מק"ט ורושמים כמות.</p>':'<p class="meta">עוד לא נספר כלום. בוחרים מחסן ואיתור, מחפשים מק"ט ורושמים כמות.</p>');
   const unsent=S.entries.filter(e=>e.ts>S.lastSent||e.edited>S.lastSent).length;
+  if(SYNC){const n=unsynced().length+(S.delQ||[]).length;$('sendTxt').innerHTML=n?`<b>☁ ${n} שורות ממתינות לאינטרנט</b><br>יישלחו לבד כשיהיה חיבור`:'<b style="color:#1b6e3a">☁ הכל הגיע למשרד אוטומטית ✓</b>';$('send').textContent='גיבוי: שליחת קובץ';$('send').className='btn ghost'}else
   $('sendTxt').innerHTML=S.lastSent?`נשלח לאחרונה: ${esc(fmt(S.lastSent))}<br>${unsent?`<b>${unsent} שורות חדשות שעוד לא נשלחו</b>`:'הכל נשלח ✓'}`:(S.entries.length?`<b>${S.entries.length} שורות שעוד לא נשלחו</b>`:'אחרי הספירה שולחים מכאן למשרד');
-  $('hdr').textContent=(storageOk?`${SKUS.length.toLocaleString('he-IL')} מק"טים`:'⚠ הטלפון לא שומר')+` · גרסה ${VER}`;
+  $('hdr').textContent=(storageOk?`${SKUS.length.toLocaleString('he-IL')} מק"טים`:'⚠ הטלפון לא שומר')+` · גרסה ${VER}`+(SYNC?` · ${syncLabel()}`:'');
 }
 $('reset').onclick=async()=>{
   const unsent=S.entries.filter(e=>e.ts>S.lastSent||e.edited>S.lastSent).length;
@@ -3832,7 +3867,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='22';
+const VER='23';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -3952,6 +3987,7 @@ function allRows(){
   const m=new Map();
   for(const d of Object.values(OFF.devices))for(const r of d.rows)m.set(r.id,r);
   if(!OFF.devices[S.device])for(const r of S.entries)if(!m.has(r.id))m.set(r.id,r);
+  if(LIVE)for(const r of LIVE.rows){if(r.del)m.delete(r.id);else m.set(r.id,r)}
   return[...m.values()];
 }
 function compute(){
@@ -4002,7 +4038,7 @@ function renderSum(){
   else if(sumView==='chk'){list=r.chk.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>למה</th><th>פירוט</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span><span class="desc">${esc(x.desc)}</span></td><td>${x.flags.map(t=>`<span class="tag warn">${esc(t)}</span>`).join(' ')}</td><td class="meta">${esc([...x.who].join(', '))}<br><span dir="ltr">${esc([...x.locs].join(', '))}</span></td><td class="n">${x.qty}${x.adj?`<br><span class="meta">נספר ${x.counted}</span>`:''}</td></tr>`}
   else if(sumView==='miss'){list=r.miss.filter(ok);head='<tr><th>מחסן</th><th>מק"ט</th><th>תאור</th></tr>';body=x=>`<tr><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span></td><td>${esc(x.desc)}</td></tr>`}
   else if(sumView==='mov'){list=r.mv.filter(ok);head='<tr><th>זמן</th><th>סוג</th><th>מחסן</th><th>מק"ט</th><th>כמות</th><th>מדף / סופר</th><th>מצב</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td><span class="tag ${x.type}">${TN[x.type]}</span></td><td>${esc(x.wh)}</td><td><span class="sku">${esc(x.sku)}</span>${x.doc?`<span class="desc">${esc(x.doc)}</span>`:''}</td><td class="n">${x.qty}</td><td dir="ltr">${esc(x.loc)}<br><span class="meta">${esc(x.by)}</span></td><td class="meta">${esc(x.status)}</td></tr>`}
-  else{list=[...r.es].sort((a,b)=>a.ts-b.ts).filter(ok);head='<tr><th>זמן</th><th>סופר</th><th>מחסן</th><th>איתור</th><th>מק"ט</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td>${esc(x.by)}</td><td>${esc(x.wh)}</td><td dir="ltr">${esc(x.loc)}</td><td><span class="sku">${esc(x.sku)}</span></td><td class="n">${x.qty}</td></tr>`}
+  else{list=[...r.es].sort((a,b)=>b.ts-a.ts).filter(ok);head='<tr><th>זמן</th><th>סופר</th><th>מחסן</th><th>איתור</th><th>מק"ט</th><th>כמות</th></tr>';body=x=>`<tr><td>${esc(fmt(x.ts))}</td><td>${esc(x.by)}</td><td>${esc(x.wh)}</td><td dir="ltr">${esc(x.loc)}</td><td><span class="sku">${esc(x.sku)}</span></td><td class="n">${x.qty}</td></tr>`}
   $('tbl').innerHTML=head+list.slice(0,400).map(body).join('');
   $('tblMore').textContent=list.length>400?`מוצגות 400 מתוך ${list.length} שורות. ההורדה לאקסל כוללת את כולן.`:(list.length?'':'אין שורות להצגה.');
 }
@@ -4019,6 +4055,7 @@ $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').rep
 
 // ---------- boot ----------
 load();initCtx();render();renderRes();
+if(SYNC){setTimeout(syncNow,1000)}
 if(isWebView()){$('wvBanner').hidden=false;$('openChrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}
 if(location.hash==='#office')tab('sum');else if(location.hash==='#move')tab('move');
 window.addEventListener('pageshow',()=>{render()});
