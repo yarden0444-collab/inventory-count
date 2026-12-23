@@ -148,6 +148,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   <h2>איפוס</h2>
   <p class="meta">הספירות נשמרות בטלפון הזה גם אחרי סגירה ולאורך כמה ימים. מומלץ לשלוח למשרד בסוף כל יום (שליחה חוזרת לא יוצרת כפילויות). איפוס כל הספירות נעשה רק ע"י המנהלת עם קוד. שורה בודדת שנרשמה בטעות אפשר למחוק או לתקן ברשימה.</p>
   <button class="btn danger" id="reset">מחיקת כל הספירות בטלפון הזה (קוד מנהלת)</button>
+  <details id="bkBox" hidden style="margin-top:18px"><summary class="meta" style="cursor:pointer;min-height:36px">גיבוי: שליחת קובץ (רק אם המנהלת ביקשה)</summary><button class="btn ghost" id="send2" style="margin-top:6px">שליחת קובץ גיבוי</button></details>
 </section>
 
 <section id="vSum" hidden>
@@ -157,7 +158,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
     <button class="btn" id="liveBtn" style="background:#1b6e3a">הפעלת מעקב אונליין</button>
     <div class="meta" id="liveTxt" style="margin-top:6px"></div>
   </div>
-  <div class="box">
+  <div class="box" id="filesBox">
     <b>1. טעינת הקבצים מהסופרים</b>
     <p class="meta" style="margin:4px 0 8px">אפשר לבחור כמה קבצים בבת אחת, ולטעון שוב כל יום. מכל טלפון נשמר רק הקובץ האחרון ששלח, כך ששליחה חוזרת או תיקון של הסופר לא נספרים פעמיים.</p>
     <label class="btn y" style="margin:0;color:#111;font-size:16px">בחירת קבצים<input type="file" id="imp" multiple hidden></label>
@@ -193,6 +194,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   </div>
   <div class="scroll"><table id="tbl"></table></div>
   <div class="meta" id="tblMore"></div>
+  <details id="bkOff" hidden style="margin-top:18px"><summary class="meta" style="cursor:pointer;min-height:36px">גיבוי: טעינת קבצים ידנית (רק אם האונליין לא עובד)</summary><div id="bkOffIn"></div></details>
   <h2>איפוס במחשב המשרד</h2>
   <button class="btn danger" id="clrImp">מחיקת כל הקבצים שנטענו (קוד מנהלת)</button>
 </section>
@@ -3642,13 +3644,16 @@ async function liveFetch(){try{const r=await fetch(SYNC+(SYNC.includes('?')?'&':
   catch(e){$('liveTxt').innerHTML='<span style="color:var(--red)">אין חיבור לשרת – מנסה שוב בעוד 20 שניות</span>'}}
 function liveOn(on){clearInterval(liveT);liveT=null;if(on){liveFetch();liveT=setInterval(liveFetch,20000)}else LIVE=null;
   $('liveBtn').textContent=on?'הפסקת מעקב אונליין':'הפעלת מעקב אונליין';try{localStorage.setItem(K+'-live',on?'1':'')}catch(e){}if(!on){$('liveTxt').textContent='';renderSum()}}
-if(SYNC){$('liveBox').hidden=false;$('liveBtn').onclick=()=>liveOn(!liveT)}
+if(SYNC){$('liveBox').hidden=false;$('liveBtn').onclick=()=>liveOn(!liveT);
+  $('sendBar').hidden=true;$('bkBox').hidden=false;$('bkOff').hidden=false;$('bkOffIn').appendChild($('filesBox'));{const h=[...document.querySelectorAll('#vSum h2')].find(x=>x.textContent.includes('איפוס במחשב'));if(h){$('bkOffIn').appendChild(h);$('bkOffIn').appendChild($('clrImp'))}}
+  document.querySelector('#vCount > p.meta').textContent='הספירות נשמרות בטלפון ועולות לבד למשרד, בלי לשלוח כלום. איפוס כל הספירות נעשה רק ע"י המנהלת עם קוד. שורה בודדת שנרשמה בטעות אפשר למחוק או לתקן ברשימה.';
+  document.querySelector('#liveBox b').textContent='מעקב אונליין – מתעדכן לבד'}
 
 // ---------- tabs ----------
 let mode='count',ioType='in',kind='sku';
 function tab(v){const sum=v==='sum';mode=v==='move'?'move':'count';
   $('tCount').setAttribute('aria-selected',v==='count');$('tMove').setAttribute('aria-selected',v==='move');$('tSum').setAttribute('aria-selected',sum);
-  $('vCount').hidden=sum;$('vSum').hidden=!sum;$('sendBar').hidden=sum;
+  $('vCount').hidden=sum;$('vSum').hidden=!sum;$('sendBar').hidden=sum||!!SYNC;
   const mv=v==='move';document.body.classList.toggle('mv',mv);$('mvBox').hidden=!mv;$('docBox').hidden=true;
   $('logTitle').textContent=mv?'התנועות שרשמתי':'הספירות שלי';
   selected=null;$('sel').hidden=true;$('save').textContent=mv?'שמירת תנועה':'שמירה';setKindUi();
@@ -3867,7 +3872,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='23';
+const VER='24';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -3885,6 +3890,7 @@ function buildSend(){
 }
 function markSent(now){S.lastSent=now;save();render()}
 
+$('send2').onclick=()=>$('send').onclick();
 $('send').onclick=async()=>{
   try{
     if(!$('who').value.trim()){await ask('צריך לרשום את השם שלך','<p class="meta" style="margin:0">רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב על "שליחה למשרד".</p>');$('who').focus();return}
@@ -4105,7 +4111,7 @@ const SUB={
 'גרסה':'Version','בתוך אפליקציה':'in app','דפדפן':'browser','שיתוף:':'share:','מחשב':'computer',
 'אזהרה: הטלפון לא שומר נתונים. שלחו למשרד עכשיו.':'Warning: this phone is not saving data. Send to the office now.','⚠ הטלפון לא שומר':'⚠ phone not saving','מק"ט לא ברשימה – לבדוק במשרד':'Item not in list – office will check',
 'מחסן ראשי':'Main warehouse','פריטי עיבוד פח האופה בלבד':'Sheet metal parts (HaOfe)','מחסן חומג פחים ופלטות':'Raw sheets & plates','מחסן פרופילים האופה':'Profiles (HaOfe)','מחסן חצר 4 דונם':'Yard 4 dunam','מחסן ארה"ב':'USA warehouse','מחסן חצר האופה 22':'Yard HaOfe 22','מחסן תוצ"ג נגררים':'Finished trailers','חנות המפעל':'Factory store','מחסן סרנים וצמיגים 12 דונם':'Axles & tires 12 dunam','מחסן רצפת ייצור 12 דונם':'Production floor 12 dunam','מחסן רצפת ייצור האופה 22':'Production floor HaOfe 22','מחסן חצר 12 דונם':'Yard 12 dunam',
-'פחות אחד':'one less','עוד אחד':'one more','כניסה':'In','יציאה':'Out'};
+'הספירות נשמרות בטלפון ועולות לבד למשרד, בלי לשלוח כלום. איפוס כל הספירות נעשה רק ע"י המנהלת עם קוד. שורה בודדת שנרשמה בטעות אפשר למחוק או לתקן ברשימה.':'Counts are saved on the phone and go to the office by themselves. Nothing to send. Only the manager can reset all counts, with a code. A single wrong line can be deleted or edited in the list.','גיבוי: שליחת קובץ (רק אם המנהלת ביקשה)':'Backup: send a file (only if the manager asks)','שליחת קובץ גיבוי':'Send backup file','ממתינות לאינטרנט':'waiting for internet','הכל באונליין ✓':'all online ✓','פחות אחד':'one less','עוד אחד':'one more','כניסה':'In','יציאה':'Out'};
 const keys=Object.keys(SUB).sort((a,b)=>b.length-a.length);const HE=/[\u0590-\u05ff]/;
 function tr(t){if(!HE.test(t))return t;const k=t.trim();if(EXACT[k])return t.replace(k,EXACT[k]);let o=t;for(const h of keys)if(o.includes(h))o=o.split(h).join(SUB[h]);return o}
 const skip=el=>!el||el.closest('#vSum,.desc:not(.kd),.pd,.sku,script,style');
