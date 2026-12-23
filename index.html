@@ -179,8 +179,12 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   <div class="bar"><i id="prog" style="width:0"></i></div>
   <div class="meta" id="progTxt"></div>
 
+  <div class="row" style="margin:10px 0">
+    <button class="btn y" id="dl" style="color:#111">⬇ הורדת קובץ לפריוריטי (אקסל)</button>
+    <button class="btn ghost" id="cp" hidden>העתקה (להדבקה באקסל / פריוריטי)</button>
+  </div>
   <div class="seg" id="viewSeg">
-    <button data-v="pri" aria-pressed="true">לפריוריטי</button>
+    <button data-v="pri" aria-pressed="true">סיכום</button>
     <button data-v="chk" aria-pressed="false">לבדיקה</button>
     <button data-v="miss" aria-pressed="false">לא נספרו</button>
     <button data-v="mov" aria-pressed="false">כניסות / יציאות</button>
@@ -188,10 +192,6 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   </div>
   <p class="meta" id="viewHelp"></p>
   <input id="fq" type="search" placeholder="סינון לפי מק&quot;ט או תאור…" dir="ltr" style="margin-bottom:8px">
-  <div class="row" style="margin-bottom:10px">
-    <button class="btn" id="dl">הורדה לאקסל</button>
-    <button class="btn ghost" id="cp">העתקה (להדבקה באקסל / פריוריטי)</button>
-  </div>
   <div class="scroll"><table id="tbl"></table></div>
   <div class="meta" id="tblMore"></div>
   <details id="bkOff" hidden style="margin-top:18px"><summary class="meta" style="cursor:pointer;min-height:36px">גיבוי: טעינת קבצים ידנית (רק אם האונליין לא עובד)</summary><div id="bkOffIn"></div></details>
@@ -3872,7 +3872,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='24';
+const VER='25';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -4048,7 +4048,7 @@ function renderSum(){
   $('tbl').innerHTML=head+list.slice(0,400).map(body).join('');
   $('tblMore').textContent=list.length>400?`מוצגות 400 מתוך ${list.length} שורות. ההורדה לאקסל כוללת את כולן.`:(list.length?'':'אין שורות להצגה.');
 }
-function exportRows(){
+function exportRows(v=sumView){const sumView=v;
   const r=compute();
   if(sumView==='pri')return[['מחסן','תאור','מק"ט','כמות'],...r.tot.map(x=>[x.wh,x.desc,x.sku,x.qty])];
   if(sumView==='chk')return[['מחסן','תאור','מק"ט','כמות סופית','נספר','תיקון תנועות','למה לבדוק','סופרים','איתורים','ספירה ראשונה','ספירה אחרונה'],...r.chk.map(x=>[x.wh,x.desc,x.sku,x.qty,x.counted,x.adj,x.flags.join(' | '),[...x.who].join(' | '),[...x.locs].join(' | '),fmt(x.first),fmt(x.last)])];
@@ -4056,7 +4056,7 @@ function exportRows(){
   if(sumView==='miss')return[['מחסן','תאור','מק"ט'],...r.miss.map(x=>[x.wh,x.desc,x.sku])];
   return[['זמן','סופר','מחסן','איתור','תאור','מק"ט','כמות'],...[...r.es].sort((a,b)=>a.ts-b.ts).map(x=>[fmt(x.ts),x.by,x.wh,x.loc,x.desc,x.sku,x.qty])];
 }
-$('dl').onclick=()=>{const n={pri:'לפריוריטי',chk:'לבדיקה',miss:'לא_נספרו',mov:'תנועות',raw:'כל_השורות'}[sumView];deliver(`ספירה_2027_${n}_${sumWh||'כל_המחסנים'}.xlsx`,exportRows(),false)};
+$('dl').onclick=()=>{deliver(`priority_2027_${sumWh||'all'}_${new Date().getDate()}-${new Date().getMonth()+1}.xlsx`,exportRows('pri'),false)};
 $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('הועתק – להדביק באקסל')}catch(e){toast('ההעתקה לא הצליחה, השתמשו בהורדה')}};
 
 // ---------- boot ----------
