@@ -16,6 +16,11 @@ header h1 small{font-size:13px;font-weight:400;color:#bbb}
 nav{display:flex;gap:4px;margin-top:8px}
 nav button{flex:1;background:none;border:0;color:#ccc;font:inherit;font-weight:600;padding:10px;min-height:44px;border-bottom:4px solid transparent;cursor:pointer}
 nav button[aria-selected=true]{color:#fff;border-color:var(--y)}
+nav{padding-bottom:8px}nav button{border-radius:10px 10px 0 0}
+nav #tCount{flex:1.5;background:var(--y);color:#111;font-size:20px;font-weight:800;border-radius:12px;border:3px solid var(--y);margin-bottom:0}
+nav #tCount[aria-selected=true]{background:var(--y);color:#111;border-color:#fff;box-shadow:0 0 0 3px #111 inset}
+nav #tCount[aria-selected=false]{opacity:1}
+nav #tCount .ic{display:block;font-size:26px;line-height:1}
 main{max-width:820px;margin:0 auto;padding:14px 16px 120px}
 button,input,select{font:inherit;font-size:16px}
 .ctx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -89,9 +94,9 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 <header>
   <h1>ספירת מלאי 2027 <small id="hdr"></small></h1>
   <nav role="tablist">
-    <button role="tab" id="tCount" aria-selected="true">ספירה</button>
-    <button role="tab" id="tMove" aria-selected="false">כניסות / יציאות</button>
-    <button role="tab" id="tSum" aria-selected="false">משרד</button>
+    <button role="tab" id="tCount" aria-selected="true"><span class="ic" aria-hidden="true">🔢</span>ספירה</button>
+    <button role="tab" id="tMove" aria-selected="false"><span aria-hidden="true">⇅ </span>כניסות / יציאות</button>
+    <button role="tab" id="tSum" aria-selected="false"><span aria-hidden="true">🏢 </span>משרד</button>
   </nav>
 </header>
 
@@ -3828,7 +3833,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='20';
+const VER='21';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
