@@ -92,7 +92,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 </head>
 <body>
 <header>
-  <h1>ספירת מלאי 2027 <small id="hdr"></small></h1>
+  <h1><span>ספירת מלאי 2027</span> <span style="display:flex;gap:8px;align-items:center"><small id="hdr"></small><button id="langBtn" type="button" style="min-height:36px;padding:4px 12px;border-radius:18px;border:2px solid #fff;background:#fff;color:#111;font:inherit;font-size:15px;font-weight:700;cursor:pointer">English</button></span></h1>
   <nav role="tablist">
     <button role="tab" id="tCount" aria-selected="true"><span class="ic" aria-hidden="true">🔢</span>ספירה</button>
     <button role="tab" id="tMove" aria-selected="false"><span aria-hidden="true">⇅ </span>כניסות / יציאות</button>
@@ -129,7 +129,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
 
   <div class="sel" id="sel" hidden>
     <span class="sku" id="sSku"></span><span id="sTag"></span>
-    <span class="desc" id="sDesc"></span>
+    <span class="desc pd" id="sDesc"></span>
     <div class="prev" id="sPrev" hidden></div>
     <div class="meta" id="qtyLbl" hidden style="margin:8px 0 0;font-weight:700;color:var(--ink)">כמה קיטים?</div>
     <div class="qty">
@@ -3573,7 +3573,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s||'').toUpperCase().replace(/[^0-9A-Z\u0590-\u05FF]/g,'');
 const WHS=["Main", "JS01", "MR", "BR", "YA4", "PUS", "YAOF", "JSFG", "Outl", "TIER", "WF12", "WFOF", "YA12"];
 const WHN={"BR": "מחסן פרופילים האופה", "JS01": "פריטי עיבוד פח האופה בלבד", "JSFG": "מחסן תוצ\"ג נגררים", "Main": "מחסן ראשי", "MR": "מחסן חומג פחים ופלטות", "Outl": "חנות המפעל", "PUS": "מחסן ארה\"ב", "TIER": "מחסן סרנים וצמיגים 12 דונם", "WF12": "מחסן רצפת ייצור 12 דונם", "WFOF": "מחסן רצפת ייצור האופה 22", "YA12": "מחסן חצר 12 דונם", "YA4": "מחסן חצר 4 דונם", "YAOF": "מחסן חצר האופה 22"};
-const K='gs-count-2027-v2';
+const K='gs-count-2027-v3';
 const MGR='a819900f3ef98a68b5c73abcbadbc9506d2f949eb6da9589d965c58e61588dff';
 function sha256(m){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 const b=[...new TextEncoder().encode(m)],l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(i*8))&255);
@@ -3599,7 +3599,6 @@ function load(){
   try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v)S=Object.assign(S,v)}catch(e){storageOk=false}
   try{const v=JSON.parse(localStorage.getItem(K+'-office')||'null');if(v)OFF=v}catch(e){}
   if(!S.device){S.device='D'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    try{const old=JSON.parse(localStorage.getItem('gs-count-2027-local')||'[]');if(old.length)S.entries=old.map(e=>({...e,local:undefined}))}catch(e){}
     save()}
 }
 function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){storageOk=false;toast('אזהרה: הטלפון לא שומר נתונים. שלחו למשרד עכשיו.');return false}}
@@ -3646,7 +3645,7 @@ function countedHere(sku,wh){return S.entries.filter(e=>e.sku===sku&&e.wh===wh&&
 function renderRes(){
   const q=$('q').value,wh=$('wh').value;
   if(mode==='move'&&kind==='kit'){resList=(q.trim()||document.activeElement===$('q'))?searchKits(q):[];let g='',h='';
-    resList.forEach((k,i)=>{if(k.g!==g){g=k.g;h+=`<h4>${esc(g)}</h4>`}h+=`<li><button data-i="${i}"><span class="sku" dir="rtl">${esc(k.n)}</span><span class="desc">${k.i.length} מק"טים</span></button></li>`});
+    resList.forEach((k,i)=>{if(k.g!==g){g=k.g;h+=`<h4>${esc(g)}</h4>`}h+=`<li><button data-i="${i}"><span class="sku" dir="rtl">${esc(k.n)}</span><span class="desc kd">${k.i.length} מק"טים</span></button></li>`});
     $('res').innerHTML=h;$('none').hidden=true;if(q.trim()&&!resList.length){$('res').innerHTML='<li class="meta" style="padding:10px">לא נמצא קיט בשם הזה</li>'}return}
   resList=search(q);
   $('res').innerHTML=resList.map((s,i)=>{const c=mode==='move'?[]:countedHere(s.k,wh);return`<li><button data-i="${i}"><span class="sku">${esc(s.k)}</span>${c.length?`<span class="tag warn">כבר נספר: ${c.reduce((a,e)=>a+e.qty,0)}</span>`:''}${s.w.includes(wh)?'':`<span class="tag">${esc(s.w.join(', ')||'ללא מחסן')}</span>`}<span class="desc">${esc(s.d)}</span></button></li>`}).join('');
@@ -3661,7 +3660,7 @@ $('wh').addEventListener('change',renderRes);
 function pick(s){
   if(s&&s.i&&s.nn){return pickKit(s)}
   $('qtyLbl').hidden=true;
-  selected=s;$('sel').hidden=false;$('res').innerHTML='';$('none').hidden=true;
+  selected=s;$('sel').hidden=false;$('res').innerHTML='';$('none').hidden=true;$('sDesc').className='desc pd';
   $('sSku').textContent=s.k;$('sDesc').textContent=s.d;
   const wh=$('wh').value;
   $('sTag').innerHTML=s.unk?'<span class="tag warn">לא ברשימה</span>':(s.w.length&&!s.w.includes(wh)?`<span class="tag warn">רשום במחסן ${esc(s.w.join(', '))}</span>`:'');
@@ -3676,7 +3675,7 @@ function kitItems(){const k=selected.kit,fx=selected.fix||{},sw=selected.swaps||
   if(o.sku&&BY.get(o.sku))o.d=BY.get(o.sku).d;return o})}
 const kitMissing=()=>kitItems().filter(o=>(!o.sku||o.per===null)&&!(selected.fix||{})[o.j]);
 function renderKitPrev(){const wh0=$('wh').value,loc0=$('loc').value.trim().toUpperCase(),miss=kitMissing().length;
-  $('sPrev').innerHTML=`${miss?`<div class="tag warn" style="display:block;padding:8px;margin-bottom:8px;white-space:normal">⚠ בקיט יש ${miss} חלקים בלי מק"ט או בלי כמות. לפני השמירה תישאלו עליהם.</div>`:''}<b>מה ${ioType==='in'?'ייכנס':'ייצא'} לכל קיט אחד:</b><div class="kitlist"><table><tr><th>מק"ט</th><th>תאור</th><th>כמות</th><th></th></tr>${kitItems().map(o=>{const s=o.sku&&BY.get(o.sku),skip=o.per===0;return`<tr style="${o.from?'background:#fff6c2':''}${skip?';opacity:.45;text-decoration:line-through':''}"><td>${o.sku?`<span class="sku" style="font-size:13px">${esc(o.sku)}</span>${s?'':' <span class="tag warn">לא ברשימה</span>'}`:'<span class="tag warn">חסר מק"ט</span>'}${o.from?`<br><span class="tag">במקום ${esc(o.from)}</span>`:''}<br><span class="meta" dir="ltr">${esc(o.sku?kitWh(o.sku,o.wh,wh0):'')} ${esc(o.loc||loc0)}</span></td><td>${esc(o.d)}</td><td class="n">${o.per===null?'<span class="tag warn">חסרה כמות</span>':o.per}</td><td><button type="button" class="btn ghost" data-sw="${o.j}" style="min-height:34px;padding:2px 8px;font-size:13px">${o.from?'ביטול':'החלפה'}</button></td></tr>`}).join('')}</table></div><span class="meta">כל מק"ט יעודכן לפי הכמות בקיט כפול מספר הקיטים. לפני השמירה תישאלו אם להחליף חלק בחלק אחר.</span>`}
+  $('sPrev').innerHTML=`${miss?`<div class="tag warn" style="display:block;padding:8px;margin-bottom:8px;white-space:normal">⚠ בקיט יש ${miss} חלקים בלי מק"ט או בלי כמות. לפני השמירה תישאלו עליהם.</div>`:''}<b>מה ${ioType==='in'?'ייכנס':'ייצא'} לכל קיט אחד:</b><div class="kitlist"><table><tr><th>מק"ט</th><th>תאור</th><th>כמות</th><th></th></tr>${kitItems().map(o=>{const s=o.sku&&BY.get(o.sku),skip=o.per===0;return`<tr style="${o.from?'background:#fff6c2':''}${skip?';opacity:.45;text-decoration:line-through':''}"><td>${o.sku?`<span class="sku" style="font-size:13px">${esc(o.sku)}</span>${s?'':' <span class="tag warn">לא ברשימה</span>'}`:'<span class="tag warn">חסר מק"ט</span>'}${o.from?`<br><span class="tag">במקום ${esc(o.from)}</span>`:''}<br><span class="meta" dir="ltr">${esc(o.sku?kitWh(o.sku,o.wh,wh0):'')} ${esc(o.loc||loc0)}</span></td><td class="pd">${esc(o.d)}</td><td class="n">${o.per===null?'<span class="tag warn">חסרה כמות</span>':o.per}</td><td><button type="button" class="btn ghost" data-sw="${o.j}" style="min-height:34px;padding:2px 8px;font-size:13px">${o.from?'ביטול':'החלפה'}</button></td></tr>`}).join('')}</table></div><span class="meta">כל מק"ט יעודכן לפי הכמות בקיט כפול מספר הקיטים. לפני השמירה תישאלו אם להחליף חלק בחלק אחר.</span>`}
 function dlgSearch(qid,ulid,onPick){let list=[],chosen=null;const draw=()=>{list=search($(qid).value);$(ulid).innerHTML=list.slice(0,15).map((s,i)=>`<li><button type="button" data-i="${i}"${chosen===s?' style="background:#fff6c2"':''}><span class="sku">${esc(s.k)}</span><span class="desc">${esc(s.d)}</span></button></li>`).join('')};
   $(qid).addEventListener('input',()=>{chosen=null;draw()});$(ulid).addEventListener('click',ev=>{const x=ev.target.closest('button');if(x){chosen=list[+x.dataset.i];$(qid).value=chosen.k;draw();onPick&&onPick(chosen)}});if($(qid).value)draw();
   return()=>{if(chosen)return chosen;const v=$(qid).value.trim().toUpperCase();return v?(BY.get(v)||{k:v,d:'מק"ט לא ברשימה – לבדוק במשרד',unk:true}):null}}
@@ -3700,7 +3699,7 @@ $('sPrev').addEventListener('click',async e=>{const b=e.target.closest('button[d
   if(sw[j]){delete sw[j];renderKitPrev();return}await swapDialog(j)});
 function pickKit(k){
   selected={kit:k,swaps:{},fix:{}};$('sel').hidden=false;$('res').innerHTML='';$('none').hidden=true;$('qtyLbl').hidden=false;
-  $('sSku').textContent=k.n;$('sTag').innerHTML='<span class="tag kit">קיט</span>';$('sDesc').textContent=`${k.i.length} מק"טים · ${k.g}`;
+  $('sSku').textContent=k.n;$('sDesc').className='desc kd';$('sTag').innerHTML='<span class="tag kit">קיט</span>';$('sDesc').textContent=`${k.i.length} מק"טים · ${k.g}`;
   const wh0=$('wh').value,loc0=$('loc').value.trim().toUpperCase();
   $('sPrev').hidden=false;
   renderKitPrev();
@@ -3833,7 +3832,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='21';
+const VER='22';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -4024,6 +4023,62 @@ if(isWebView()){$('wvBanner').hidden=false;$('openChrome').href='intent://'+loca
 if(location.hash==='#office')tab('sum');else if(location.hash==='#move')tab('move');
 window.addEventListener('pageshow',()=>{render()});
 }
+</script>
+<script>
+(function(){
+const LK='gs-lang';let lang='he';try{lang=localStorage.getItem(LK)||'he'}catch(e){}
+const btn=document.getElementById('langBtn');
+btn.textContent=lang==='en'?'עברית':'English';
+btn.onclick=()=>{try{localStorage.setItem(LK,lang==='en'?'he':'en')}catch(e){}location.reload()};
+if(lang!=='en')return;
+document.documentElement.lang='en';document.documentElement.dir='ltr';
+const EXACT={'לא':'Do not','כניסה':'In','יציאה':'Out','שמירה':'Save','ביטול':'Cancel','איפוס':'Reset','אישור':'OK','מחסן':'Warehouse','מק"ט':'Item','תאור':'Description','כמות':'Qty','החלפה':'Swap','מחיקה':'Delete','קיט':'Kit','ספירה':'Count','משרד':'Office','לחלק':'Part','למק"ט':'Item','כן':'yes','חלקי':'partial','מסמך':'Document','כרום':'Chrome','הורדות':'Downloads','היום':'Today','אתמול':'Yesterday','שורות':'lines'};
+const SUB={
+'ספירת מלאי 2027':'Stock Count 2027','כניסות / יציאות':'In / Out',
+'הקישור פתוח בתוך אפליקציה':'The link is open inside an app','למשל וואטסאפ':'e.g. WhatsApp','כאן אי אפשר לשלוח קבצים. צריך לפתוח את הקישור ב':'Files cannot be sent from here. Open the link in ','פתיחה בכרום':'Open in Chrome',
+'שימו לב: ספירות שנשמרו בחלון הזה לא עוברות לכרום. אם כבר ספרתם כאן – לבקש מהמנהלת עזרה לפני שממשיכים.':'Note: counts saved in this window do not move to Chrome. If you already counted here, ask the manager for help before continuing.',
+'כאן רושמים סחורה שנכנסה למחסן או יצאה ממנו בזמן תקופת הספירה, ולאיזה מדף.':'Record here goods that came into or left the warehouse during the count, and which shelf.','לרשום כאן ספירה.':'record a count here.',
+'⬇ כניסה':'⬇ In','⬆ יציאה':'⬆ Out','מק"ט בודד':'Single item','קיט (ערכה)':'Kit',
+'שם הסופר':'Your name','איתור / מדף':'Shelf / location','מדף / איתור':'Shelf / location',
+'חיפוש מק"ט – כמה ספרות או מילה מהתיאור':'Search item – type a few digits','חיפוש קיט – מילה משם הקיט (למשל: סקניה, רמסע, 12.20)':'Search kit – a word from the kit name, or tap the box to see all kits',
+'למשל: משה':'e.g. John','לדוגמה: 12680':'e.g. 12680','לדוגמה: סקניה':'e.g. 12.20',
+'לא נמצא מק"ט כזה ברשימה.':'This item number is not in the list.','לרשום בכל זאת:':'Record anyway:',
+'כמה קיטים?':'How many kits?','שמירת תנועה':'Save movement','הספירות שלי':'My counts','התנועות שרשמתי':'My movements',
+'הספירות נשמרות בטלפון הזה גם אחרי סגירה ולאורך כמה ימים. מומלץ לשלוח למשרד בסוף כל יום (שליחה חוזרת לא יוצרת כפילויות). איפוס כל הספירות נעשה רק ע"י המנהלת עם קוד. שורה בודדת שנרשמה בטעות אפשר למחוק או לתקן ברשימה.':'Counts stay saved on this phone, even after closing, for several days. Send to the office at the end of each day (sending again does not create duplicates). Only the manager can reset all counts, with a code. A single wrong line can be deleted or edited in the list.',
+'מחיקת כל הספירות בטלפון הזה (קוד מנהלת)':'Delete all counts on this phone (manager code)',
+'שליחה למשרד':'Send to office','אחרי הספירה שולחים מכאן למשרד':'After counting, send to the office from here','נשלח לאחרונה:':'Last sent:','שורות חדשות שעוד לא נשלחו':'new lines not sent yet','הכל נשלח ✓':'All sent ✓','שורות שעוד לא נשלחו':'lines not sent yet',
+'כבר נספר בטלפון הזה:':'Already counted on this phone:','כבר נספר:':'Already counted:','ללא מחסן':'no warehouse','מק"טים':'items','לא נמצא קיט בשם הזה':'No kit with this name',
+'לא ברשימה':'Not in list','רשום במחסן':'Listed in warehouse',"יח'":'pcs','ללא איתור':'no shelf','ללא מדף':'no shelf',
+'שמירה תוסיף כמות נוספת (למשל ממדף אחר). אם זו אותה סחורה – לא לשמור, או לתקן את השורה הקיימת למטה.':'Saving adds more quantity (e.g. from another shelf). If it is the same goods, do not save; edit the existing line below.',
+'⚠ בקיט יש':'⚠ This kit has','חלקים בלי מק"ט או בלי כמות. לפני השמירה תישאלו עליהם.':'parts without item number or quantity. You will be asked about them before saving.',
+'מה ייצא לכל קיט אחד:':'What goes out for one kit:','מה ייכנס לכל קיט אחד:':'What comes in for one kit:','חסר מק"ט':'No item number','חסרה כמות':'No quantity','במקום':'instead of',
+'כל מק"ט יעודכן לפי הכמות בקיט כפול מספר הקיטים. לפני השמירה תישאלו אם להחליף חלק בחלק אחר.':'Each item is updated by its kit quantity times the number of kits. Before saving you will be asked if you want to swap a part.',
+'החלפת חלק בקיט':'Swap a part in the kit','החלפת':'Swap','איזה חלק להחליף?':'Which part to swap?','במה להחליף? חיפוש מק"ט':'Swap with what? Search item','מק"ט או מילה מהתאור':'Item number or a word','כמות לכל קיט':'Qty per kit','לא נבחר חלק חלופי':'No replacement chosen','יוחלף:':'Swapped:',
+'⚠ חסר מק"ט בקיט':'⚠ Missing item number in kit','אין מק"ט ברשימת הקיט. מה המק"ט שלו?':'has no item number in the kit list. What is its item number?','⚠ חסרה כמות בקיט':'⚠ Missing quantity in kit','אין כמות ברשימת הקיט. כמה יש בקיט אחד?':'has no quantity in the kit list. How many in one kit?','דילוג על החלק':'Skip this part','דילוג:':'Skipped:',
+'להחליף חלק בקיט בחלק אחר?':'Swap a kit part for another part?','להחליף עוד חלק?':'Swap another part?','למשל אם אחד החלקים של הקיט חסר במלאי ונותנים חלק אחר במקומו.':'For example, if a kit part is out of stock and another part is given instead.','לא, לשמור':'No, save','כן, להחליף חלק':'Yes, swap a part',
+'צריך לרשום שם סופר למעלה':'Write your name at the top','צריך לרשום כמות':'Enter a quantity','צריך לרשום כמה קיטים':'Enter the number of kits','נרשם:':'Recorded:','נשמר:':'Saved:','קיט:':'Kit:',
+'לא נשלח':'not sent','הצגת המק"טים':'Show items',
+'עוד לא נספר כלום. בוחרים מחסן ואיתור, מחפשים מק"ט ורושמים כמות.':'Nothing counted yet. Choose warehouse and shelf, search an item and enter the quantity.',
+'עוד לא נרשמו תנועות. בוחרים כניסה או יציאה, מחפשים מק"ט ורושמים כמות.':'No movements yet. Choose In or Out, search an item and enter the quantity.',
+'תיקון מספר קיטים':'Change number of kits','תיקון כמות':'Edit quantity','תיקון מדף':'Edit shelf','תיקון':'Edit','לתקן מדף ומחסן גם ב-':'Also fix shelf and warehouse in the ','השורות האחרות שנרשמו במדף':'other lines recorded on shelf','כמות לא תקינה':'Invalid quantity','עודכן מדף ב-':'Shelf updated in ','עודכן':'Updated',
+'למחוק את הקיט':'Delete kit','למחוק את כל הספירות בטלפון הזה?':'Delete all counts on this phone?','למחוק את':'Delete','יימחקו כל':'All','המק"טים של הקיט מהתנועות.':'items of this kit will be removed.',
+'איפוס הספירות בטלפון הזה – רק למנהלת':'Reset counts on this phone – manager only','קוד מנהלת':'Manager code','קוד שגוי':'Wrong code','שורות עוד לא נשלחו למשרד!':'lines not sent to the office yet!','כדאי לוודא קודם שהמשרד קיבל את הקובץ.':'Make sure the office got the file first.','נמחק':'Deleted',
+'צריך לרשום את השם שלך':'Write your name','רושמים שם בשדה "שם הסופר" למעלה ואז לוחצים שוב על "שליחה למשרד".':'Write your name in the "Your name" box at the top, then tap "Send to office" again.','אין מה לשלוח':'Nothing to send','עוד לא נשמרו ספירות או תנועות בטלפון הזה.':'No counts or movements saved on this phone yet.','נשלח ✓':'Sent ✓','השליחה נכשלה – נסו לפתוח את הקישור בכרום או בספארי':'Sending failed – try opening the link in Chrome or Safari',
+'הקובץ מוכן לשליחה':'The file is ready to send','הקובץ':'The file','נשמר בטלפון':'was saved on the phone','בתיקיית':'in the folder','(בקבצים / הורדות)':'(Files / Downloads)','לשלוח אותו בוואטסאפ:':'Send it on WhatsApp:',"פותחים את הצ'אט עם המשרד":'Open the chat with the office','לוחצים על 📎 (צירוף)':'Tap 📎 (attach)','בוחרים את הקובץ':'Choose the file','בוחרים':'Choose','ושולחים':'and send','לא ירד? להוריד שוב':'Not downloaded? Download again',
+'גרסה':'Version','בתוך אפליקציה':'in app','דפדפן':'browser','שיתוף:':'share:','מחשב':'computer',
+'אזהרה: הטלפון לא שומר נתונים. שלחו למשרד עכשיו.':'Warning: this phone is not saving data. Send to the office now.','⚠ הטלפון לא שומר':'⚠ phone not saving','מק"ט לא ברשימה – לבדוק במשרד':'Item not in list – office will check',
+'מחסן ראשי':'Main warehouse','פריטי עיבוד פח האופה בלבד':'Sheet metal parts (HaOfe)','מחסן חומג פחים ופלטות':'Raw sheets & plates','מחסן פרופילים האופה':'Profiles (HaOfe)','מחסן חצר 4 דונם':'Yard 4 dunam','מחסן ארה"ב':'USA warehouse','מחסן חצר האופה 22':'Yard HaOfe 22','מחסן תוצ"ג נגררים':'Finished trailers','חנות המפעל':'Factory store','מחסן סרנים וצמיגים 12 דונם':'Axles & tires 12 dunam','מחסן רצפת ייצור 12 דונם':'Production floor 12 dunam','מחסן רצפת ייצור האופה 22':'Production floor HaOfe 22','מחסן חצר 12 דונם':'Yard 12 dunam',
+'פחות אחד':'one less','עוד אחד':'one more','כניסה':'In','יציאה':'Out'};
+const keys=Object.keys(SUB).sort((a,b)=>b.length-a.length);const HE=/[\u0590-\u05ff]/;
+function tr(t){if(!HE.test(t))return t;const k=t.trim();if(EXACT[k])return t.replace(k,EXACT[k]);let o=t;for(const h of keys)if(o.includes(h))o=o.split(h).join(SUB[h]);return o}
+const skip=el=>!el||el.closest('#vSum,.desc:not(.kd),.pd,.sku,script,style');
+function walk(root){if(root.nodeType===3){if(!skip(root.parentElement)){const n=tr(root.nodeValue);if(n!==root.nodeValue)root.nodeValue=n}return}
+  if(root.nodeType!==1||skip(root))return;
+  for(const a of ['placeholder','aria-label']){const v=root.getAttribute&&root.getAttribute(a);if(v&&HE.test(v)){const n=tr(v);if(n!==v)root.setAttribute(a,n)}}
+  for(const c of root.childNodes)walk(c)}
+walk(document.body);let q=false;const pend=new Set();
+new MutationObserver(ms=>{for(const m of ms)pend.add(m.target);if(!q){q=true;queueMicrotask(()=>{q=false;for(const n of pend)walk(n);pend.clear()})}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label']});
+})();
 </script>
 </body>
 </html>
