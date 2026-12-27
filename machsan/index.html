@@ -3750,15 +3750,15 @@ function pick(s){
 function kitItems(){const k=selected.kit,fx=selected.fix||{},sw=selected.swaps||{};return k.i.map((it,j)=>{const o={j,sku:it[0]||null,per:it[1]||null,loc:it[2]||'',wh:it[3]||'',d:it[4]||'',hint:it[5]||'',from:null,orig:it[0]||it[4]||''};
   const f=fx[j];if(f){if(f.sku)o.sku=f.sku;if(f.desc)o.d=f.desc;if(f.per!==undefined)o.per=f.per}
   const s=sw[j];if(s){o.from=o.sku||o.d;o.sku=s.sku;o.per=s.per;o.d=s.desc;o.wh=''}
-  if(o.sku&&BY.get(o.sku))o.d=BY.get(o.sku).d;return o})}
-const kitMissing=()=>kitItems().filter(o=>(!o.sku||o.per===null)&&!(selected.fix||{})[o.j]);
+  if(o.sku&&BY.get(o.sku))o.d=BY.get(o.sku).d;o.oos=!!(selected.oos||{})[j];return o})}
+const kitMissing=()=>kitItems().filter(o=>!o.oos&&(!o.sku||o.per===null)&&!(selected.fix||{})[o.j]);
 function renderKitPrev(){const wh0=$('wh').value,loc0=$('loc').value.trim().toUpperCase(),miss=kitMissing().length;
-  $('sPrev').innerHTML=`${miss?`<div class="tag warn" style="display:block;padding:8px;margin-bottom:8px;white-space:normal">⚠ בקיט יש ${miss} חלקים בלי מק"ט או בלי כמות. לפני השמירה תישאלו עליהם.</div>`:''}<b>מה ${ioType==='in'?'ייכנס':'ייצא'} לכל קיט אחד:</b><div class="kitlist"><table><tr><th>מק"ט</th><th>תאור</th><th>כמות</th><th></th></tr>${kitItems().map(o=>{const s=o.sku&&BY.get(o.sku),skip=o.per===0;return`<tr style="${o.from?'background:#fff6c2':''}${skip?';opacity:.45;text-decoration:line-through':''}"><td>${o.sku?`<span class="sku" style="font-size:13px">${esc(o.sku)}</span>${s?'':' <span class="tag warn">לא ברשימה</span>'}`:'<span class="tag warn">חסר מק"ט</span>'}${o.from?`<br><span class="tag">במקום ${esc(o.from)}</span>`:''}<br><span class="meta" dir="ltr">${esc(o.sku?kitWh(o.sku,o.wh,wh0):'')} ${esc(o.loc||loc0)}</span></td><td class="pd">${esc(o.d)}</td><td class="n">${o.per===null?'<span class="tag warn">חסרה כמות</span>':o.per}</td><td><button type="button" class="btn ghost" data-sw="${o.j}" style="min-height:34px;padding:2px 8px;font-size:13px">${o.from?'ביטול':'החלפה'}</button></td></tr>`}).join('')}</table></div><span class="meta">כל מק"ט יעודכן לפי הכמות בקיט כפול מספר הקיטים. לפני השמירה תישאלו אם להחליף חלק בחלק אחר.</span>`}
+  $('sPrev').innerHTML=`${miss?`<div class="tag warn" style="display:block;padding:8px;margin-bottom:8px;white-space:normal">⚠ בקיט יש ${miss} חלקים בלי מק"ט או בלי כמות. לפני השמירה תישאלו עליהם.</div>`:''}<b>מה ${ioType==='in'?'ייכנס':'ייצא'} לכל קיט אחד:</b><div class="kitlist"><table><tr><th>מק"ט</th><th>תאור</th><th>כמות</th><th></th></tr>${kitItems().map(o=>{const s=o.sku&&BY.get(o.sku),skip=o.per===0||o.oos;return`<tr style="${o.from?'background:#fff6c2':''}${skip?';opacity:.45;text-decoration:line-through':''}"><td>${o.sku?`<span class="sku" style="font-size:13px">${esc(o.sku)}</span>${s?'':' <span class="tag warn">לא ברשימה</span>'}`:'<span class="tag warn">חסר מק"ט</span>'}${o.from?`<br><span class="tag">במקום ${esc(o.from)}</span>`:''}<br><span class="meta" dir="ltr">${esc(o.sku?kitWh(o.sku,o.wh,wh0):'')} ${esc(o.loc||loc0)}</span></td><td class="pd">${esc(o.d)}</td><td class="n">${o.oos?'<span class="tag warn" style="text-decoration:none">אין במלאי</span>':o.per===null?'<span class="tag warn">חסרה כמות</span>':o.per}</td><td style="text-decoration:none;opacity:1">${o.oos?'':`<button type="button" class="btn ghost" data-sw="${o.j}" style="min-height:34px;padding:2px 8px;font-size:13px">${o.from?'ביטול':'החלפה'}</button> `}<button type="button" class="btn ghost" data-oos="${o.j}" style="min-height:34px;padding:2px 8px;font-size:13px;margin-top:4px;${o.oos?'':'color:var(--red);border-color:var(--red)'}">${o.oos?'יש במלאי':'אין במלאי'}</button></td></tr>`}).join('')}</table></div><span class="meta">כל מק"ט יעודכן לפי הכמות בקיט כפול מספר הקיטים. לפני השמירה תישאלו אם להחליף חלק בחלק אחר.</span>`}
 function dlgSearch(qid,ulid,onPick){let list=[],chosen=null;const draw=()=>{list=search($(qid).value);$(ulid).innerHTML=list.slice(0,15).map((s,i)=>`<li><button type="button" data-i="${i}"${chosen===s?' style="background:#fff6c2"':''}><span class="sku">${esc(s.k)}</span><span class="desc">${esc(s.d)}</span></button></li>`).join('')};
   $(qid).addEventListener('input',()=>{chosen=null;draw()});$(ulid).addEventListener('click',ev=>{const x=ev.target.closest('button');if(x){chosen=list[+x.dataset.i];$(qid).value=chosen.k;draw();onPick&&onPick(chosen)}});if($(qid).value)draw();
   return()=>{if(chosen)return chosen;const v=$(qid).value.trim().toUpperCase();return v?(BY.get(v)||{k:v,d:'מק"ט לא ברשימה – לבדוק במשרד',unk:true}):null}}
 const SRCH=(qid,ulid,val='')=>`<input id="${qid}" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="מק&quot;ט או מילה מהתאור" value="${esc(val)}"><ul class="res" id="${ulid}" style="max-height:200px;overflow:auto"></ul>`;
-async function swapDialog(j0){const items=kitItems().filter(o=>o.sku&&o.per!==0);
+async function swapDialog(j0){const items=kitItems().filter(o=>o.sku&&o.per!==0&&!o.oos);
   const sel=j0===undefined?`<label for="swp">איזה חלק להחליף?</label><select id="swp">${items.map(o=>`<option value="${o.j}">⁦${esc(o.sku)}⁩ – ${esc(o.d)} (${o.per??'?'})</option>`).join('')}</select>`:'';
   const o0=j0===undefined?items[0]:kitItems()[j0];if(!o0)return false;
   const p=ask(j0===undefined?'החלפת חלק בקיט':`החלפת ${o0.sku||o0.d}`,`${sel}<label for="swq" style="margin-top:10px">במה להחליף? חיפוש מק"ט</label>${SRCH('swq','swres')}<label for="swn" style="margin-top:8px">כמות לכל קיט</label><input id="swn" type="number" inputmode="decimal" min="0" step="any" value="${o0.per??''}" style="font-size:20px;text-align:center">`,['החלפה','ביטול']);
@@ -3773,10 +3773,11 @@ async function askMissing(o){const fx=selected.fix=selected.fix||{};
   const p=ask('⚠ חסרה כמות בקיט',`<p style="margin-top:0">למק"ט <b dir="ltr">${esc(o.sku)}</b> (${esc(o.d)}) אין כמות ברשימת הקיט. כמה יש בקיט אחד?</p><input id="mn" type="number" inputmode="decimal" min="0" step="any" style="font-size:24px;text-align:center">`,['שמירה','דילוג על החלק']);
   setTimeout(()=>$('mn').focus(),50);const ok=await p,n=+$('mn').value;
   if(!ok||!(n>0)){fx[o.j]={per:0};toast(`דילוג: ⁦${o.sku}⁩`)}else fx[o.j]={per:n}}
-$('sPrev').addEventListener('click',async e=>{const b=e.target.closest('button[data-sw]');if(!b||!selected||!selected.kit)return;const j=+b.dataset.sw,sw=selected.swaps=selected.swaps||{};
+$('sPrev').addEventListener('click',async e=>{const ob=e.target.closest('button[data-oos]');if(ob&&selected&&selected.kit){const j=+ob.dataset.oos,m=selected.oos=selected.oos||{};if(m[j])delete m[j];else{m[j]=true;if(selected.swaps)delete selected.swaps[j]}renderKitPrev();return}
+  const b=e.target.closest('button[data-sw]');if(!b||!selected||!selected.kit)return;const j=+b.dataset.sw,sw=selected.swaps=selected.swaps||{};
   if(sw[j]){delete sw[j];renderKitPrev();return}await swapDialog(j)});
 function pickKit(k){
-  selected={kit:k,swaps:{},fix:{}};$('sel').hidden=false;$('res').innerHTML='';$('none').hidden=true;$('qtyLbl').hidden=false;
+  selected={kit:k,swaps:{},fix:{},oos:{}};$('sel').hidden=false;$('res').innerHTML='';$('none').hidden=true;$('qtyLbl').hidden=false;
   $('sSku').textContent=k.n;$('sDesc').className='desc kd';$('sTag').innerHTML='<span class="tag kit">קיט</span>';$('sDesc').textContent=`${k.i.length} מק"טים · ${k.g}`;
   const wh0=$('wh').value,loc0=$('loc').value.trim().toUpperCase();
   $('sPrev').hidden=false;
@@ -3797,9 +3798,9 @@ $('save').onclick=async()=>{
     renderKitPrev();
     for(let first=true;;first=false){const more=await ask(first?'להחליף חלק בקיט בחלק אחר?':'להחליף עוד חלק?',`<p class="meta" style="margin-top:0">${esc(k.n)} × ${n}${first?'<br>למשל אם אחד החלקים של הקיט חסר במלאי ונותנים חלק אחר במקומו.':''}</p>`,['לא, לשמור','כן, להחליף חלק']);
       if(more)break;await swapDialog()}
-    const items=kitItems().filter(o=>o.sku&&o.per>0);
+    const oosList=kitItems().filter(o=>o.oos).map(o=>o.sku||o.d),items=kitItems().filter(o=>o.sku&&o.per>0&&!o.oos);
     const now=Date.now(),gid=S.device+'-k'+now.toString(36)+Math.random().toString(36).slice(2,4),wh0=$('wh').value,loc0=$('loc').value.trim().toUpperCase();
-    items.forEach(o=>{const s=BY.get(o.sku);S.entries.push({id:gid+'-'+o.j,wh:kitWh(o.sku,o.wh,wh0),loc:(o.loc||loc0).toUpperCase(),type:ioType,doc:`קיט: ${k.n} ×${n}`+(o.from?` (במקום ${o.from})`:''),kit:gid,kitName:k.n,kitN:n,kitPer:o.per,swapFrom:o.from||undefined,sku:o.sku,desc:s?s.d:o.d,qty:o.per*n,by:who,ts:now,known:!!s})});
+    items.forEach(o=>{const s=BY.get(o.sku);S.entries.push({id:gid+'-'+o.j,wh:kitWh(o.sku,o.wh,wh0),loc:(o.loc||loc0).toUpperCase(),type:ioType,doc:`קיט: ${k.n} ×${n}`+(o.from?` (במקום ${o.from})`:'')+(oosList.length?` · לא נכלל (אין במלאי): ${oosList.join(', ')}`:''),kit:gid,kitOos:oosList.length?oosList.join(', '):undefined,kitName:k.n,kitN:n,kitPer:o.per,swapFrom:o.from||undefined,sku:o.sku,desc:s?s.d:o.d,qty:o.per*n,by:who,ts:now,known:!!s})});
     save();toast(`נרשם: ${TN[ioType]} – ${n} × ${k.n} (${items.length} מק"טים)`);selected=null;$('sel').hidden=true;$('q').value='';renderRes();render();return}
   {const wh=$('wh').value,w=selected.w||[];if(!selected.unk&&w.length&&!w.includes(wh)&&!(await ask(`⚠ המק"ט ${selected.k} רשום במחסן ${w.join(', ')}`,`<p style="margin-top:0">בחרת מחסן <b>${esc(wh)}</b>. לשמור בכל זאת?</p><p class="meta">אם טעית במחסן – לוחצים "ביטול" ומחליפים את המחסן למעלה.</p>`,['כן, לשמור','ביטול'])))return}
   const mv=mode==='move';const e={id:S.device+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),wh:$('wh').value,loc:$('loc').value.trim().toUpperCase(),type:mv?ioType:'count',doc:'',sku:selected.k,desc:selected.d,qty:+q,by:who,ts:Date.now(),known:!selected.unk};
@@ -3814,7 +3815,7 @@ $('log').addEventListener('click',async e=>{
   if(b.dataset.kit){const g=S.entries.filter(x=>x.kit===b.dataset.kit);if(!g.length)return;const k0=g[0];
     if(b.dataset.act==='kdel'){if(await ask(`למחוק את הקיט ${k0.kitName} ×${k0.kitN}?`,`<p class="meta">יימחקו כל ${g.length} המק"טים של הקיט מהתנועות.</p>`)){S.delQ=(S.delQ||[]).concat(g.map(x=>({...x,del:true})));S.entries=S.entries.filter(x=>x.kit!==k0.kit);save();render()}}
     if(b.dataset.act==='kedit'){if(await ask(`תיקון מספר קיטים – ${k0.kitName}`,`<input id="eq" type="number" inputmode="decimal" min="0" step="any" value="${esc(k0.kitN)}" style="font-size:24px;text-align:center">`)){
-      const v=+$('eq').value;if(v>0){const now=Date.now();for(const x of g){x.kitN=v;x.qty=x.kitPer*v;x.doc=`קיט: ${x.kitName} ×${v}`+(x.swapFrom?` (במקום ${x.swapFrom})`:'');x.edited=now}save();render();toast('עודכן')}}}
+      const v=+$('eq').value;if(v>0){const now=Date.now();for(const x of g){x.kitN=v;x.qty=x.kitPer*v;x.doc=`קיט: ${x.kitName} ×${v}`+(x.swapFrom?` (במקום ${x.swapFrom})`:'')+(x.kitOos?` · לא נכלל (אין במלאי): ${x.kitOos}`:'');x.edited=now}save();render();toast('עודכן')}}}
     return}
   const it=S.entries.find(x=>x.id===b.dataset.id);if(!it)return;
   if(b.dataset.act==='del'){if(await ask(`למחוק את ${it.sku} (${it.qty})?`)){S.delQ=(S.delQ||[]).concat([{...it,del:true}]);S.entries=S.entries.filter(x=>x!==it);save();render();renderRes()}}
@@ -3912,7 +3913,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='32';
+const VER='33';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -4117,7 +4118,7 @@ btn.textContent=lang==='en'?'עברית':'English';
 btn.onclick=()=>{try{localStorage.setItem(LK,lang==='en'?'he':'en')}catch(e){}location.reload()};
 if(lang!=='en')return;
 document.documentElement.lang='en';document.documentElement.dir='ltr';
-const EXACT={'לא':'Do not','כניסה':'In','יציאה':'Out','שמירה':'Save','ביטול':'Cancel','איפוס':'Reset','אישור':'OK','מחסן':'Warehouse','מק"ט':'Item','תאור':'Description','כמות':'Qty','החלפה':'Swap','מחיקה':'Delete','קיט':'Kit','ספירה':'Count','משרד':'Office','לחלק':'Part','למק"ט':'Item','כן':'yes','חלקי':'partial','מסמך':'Document','כרום':'Chrome','הורדות':'Downloads','היום':'Today','אתמול':'Yesterday','שורות':'lines'};
+const EXACT={'לא':'Do not','כניסה':'In','יציאה':'Out','שמירה':'Save','ביטול':'Cancel','איפוס':'Reset','אישור':'OK','מחסן':'Warehouse','מק"ט':'Item','תאור':'Description','כמות':'Qty','החלפה':'Swap','אין במלאי':'Out of stock','יש במלאי':'In stock','מחיקה':'Delete','קיט':'Kit','ספירה':'Count','משרד':'Office','לחלק':'Part','למק"ט':'Item','כן':'yes','חלקי':'partial','מסמך':'Document','כרום':'Chrome','הורדות':'Downloads','היום':'Today','אתמול':'Yesterday','שורות':'lines'};
 const SUB={
 'ספירת מלאי 2027 – ספירה':'Stock Count 2027',
 'ספירת מלאי 2027':'Stock Count 2027','כניסות / יציאות':'In / Out',
