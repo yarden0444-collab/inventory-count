@@ -195,6 +195,7 @@ body.mv header{background:#0b3d91}body.mv .sel{background:#cfe0ff}
   </div>
   <p class="meta" id="viewHelp"></p>
   <button class="btn ghost" id="dlView" style="margin-bottom:8px">⬇ הורדת הרשימה של הלשונית הזאת לאקסל</button>
+  <button class="btn ghost" id="dlCounted" style="margin-bottom:8px">⬇ כל המק"טים שנספרו – מק"ט, תיאור, מחסן, איתור (אקסל)</button>
   <input id="fq" type="search" placeholder="סינון לפי מק&quot;ט או תאור…" dir="ltr" style="margin-bottom:8px">
   <div class="scroll"><table id="tbl"></table></div>
   <div class="meta" id="tblMore"></div>
@@ -587,7 +588,7 @@ async function deliver(name,rows,isSend){
   if(isMobile()&&isSend)return'downloaded';
   return true;
 }
-const VER='40';
+const VER='41';
 const isWebView=()=>/Android/i.test(navigator.userAgent)&&(/; wv\)|WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent));
 const diag=()=>`גרסה ${VER} · ${/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/.test(navigator.userAgent)?'iPhone':'מחשב'} · ${isWebView()?'בתוך אפליקציה':'דפדפן'} · שיתוף:${navigator.share?(navigator.canShare?'כן':'חלקי'):'לא'}`;
 function downloadedHelp(B){
@@ -784,6 +785,7 @@ function plainRows(v){const r=compute();
   if(v==='raw')return[['זמן','סופר','מחסן','מדף','מק"ט','תאור','כמות','תוקן מחסן מ-','תוקן מק"ט מ-','תוקן איתור מ-'],...[...r.es].sort((a,b)=>b.ts-a.ts).map(x=>[fmt(x.ts),x.by,x.wh,x.loc,x.sku,x.desc,x.qty,x.whFrom||'',x.skuFrom||'',x.locFrom||''])];
   return exportRows(v)}
 const VN={dup:'double_locations',pri:'summary',chk:'to_check',miss:'not_counted',mov:'in_out',raw:'all_lines',del:'deleted'};
+$('dlCounted').onclick=()=>{const r=compute();const rows=[['מק"ט','תיאור','מחסן','איתור'],...r.tot.map(a=>[a.sku,(BY.get(a.sku)||{}).d||a.desc||'',a.wh,[...a.locs].sort().join(', ')||'ללא איתור'])];if(rows.length<2){toast('אין שורות להורדה');return}deliver(`counted_skus_${sumWh||'all'}_${new Date().getDate()}-${new Date().getMonth()+1}.xlsx`,rows,false)};
 $('dlView').onclick=()=>{const rows=plainRows(sumView);if(rows.length<2){toast('אין שורות להורדה');return}deliver(`${VN[sumView]||sumView}_${sumWh||'all'}_${new Date().getDate()}-${new Date().getMonth()+1}.xlsx`,rows,false)};
 $('dl').onclick=()=>{deliver(`priority_2027_${sumWh||'all'}_${new Date().getDate()}-${new Date().getMonth()+1}.xlsx`,exportRows('pri'),false)};
 $('cp').onclick=async()=>{const t=exportRows().map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('הועתק – להדביק באקסל')}catch(e){toast('ההעתקה לא הצליחה, השתמשו בהורדה')}};
